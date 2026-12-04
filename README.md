@@ -23,6 +23,8 @@ Tiempo estimado: 20 a 30 minutos la primera vez. No cuesta nada: Supabase tiene 
 - **Una cuenta gratuita en Supabase**: https://supabase.com
 - Un navegador. Una terminal: en Mac, la app "Terminal"; en Windows, "PowerShell".
 
+> **¿Ya existe un proyecto de Supabase compartido con la base cargada?** Entonces los pasos 2 a 5 ya están hechos: pedile a quien administra el proyecto la **URL** y la **clave pública (anon / publishable)**, y seguí desde el paso 1 saltando directo al paso 6. Tené en cuenta que todas las personas que usen ese proyecto comparten los mismos datos: ven los mismos eventos y usuarios de prueba.
+
 ### Paso 1. Bajar el código
 Este repositorio es privado: para clonarlo tenés que tener acceso a la cuenta de GitHub que lo creó y estar logueado en tu computadora.
 
