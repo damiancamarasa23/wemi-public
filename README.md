@@ -56,7 +56,7 @@ La primera vez `npm install` tarda unos minutos. Después se abre el navegador e
 ### Paso 4. Probarlo
 1. Tocá **Crear cuenta** y completá el registro. Usá un número de celular con el formato que indica el campo (por ejemplo, para Argentina: código de área y número, sin 0 ni 15). **El celular no se verifica en esta versión**: usá números de prueba y no pongas el de otra persona sin su permiso.
 2. Pasá por los pasos del perfil (motivación, intereses, ambiente, estilo social y logística).
-3. En **Crear evento** armá un evento con categorías, para que a otras personas con esos intereses les aparezca.
+3. En **Crear evento** armá un evento. Los eventos que crea una persona **no se proponen por intereses**: los ven solo quien los creó y quienes entran por su link de invitación.
 4. Para probar invitaciones y círculo necesitás **dos usuarios**: abrí el sitio en otra ventana de incógnito (o en otro navegador) y creá una segunda cuenta. Con **Compartir invitación** copiás un link y lo abrís desde la segunda sesión.
 
 Los links de invitación apuntan a `localhost:8081`, que **solo funciona en tu computadora**. Para invitar desde el celular de otra persona hay que publicar el sitio (ver más abajo).
@@ -88,7 +88,8 @@ Esto crea las tablas, las funciones, los permisos, el catálogo de intereses y e
 En Supabase, entrá a **Authentication → Sign In / Providers** (el nombre puede variar un poco según la versión) y:
 1. Abrí **Phone** y activalo (**Enable Phone provider**).
 2. **Apagá** la opción **Enable phone confirmations**. En esta prueba de concepto no se verifica el celular por SMS; si queda activada, el registro falla con un mensaje que lo avisa.
-3. Guardá los cambios.
+3. Revisá que **Minimum password length** (largo mínimo de contraseña) esté en **6**, que es lo que pide la app.
+4. Guardá los cambios.
 
 ### C. Copiar las claves del proyecto
 En Supabase, abrí **Project Settings → API** (en algunas versiones, **API Keys**) y copiá:
@@ -121,7 +122,7 @@ Las variables de Supabase se leen cuando se arma el sitio. Si se cambian, hay qu
 `EXPO_PUBLIC_URL_PUBLICA` no hace falta en Cloudflare: sin ella, los links de invitación usan la dirección desde la que se abre el sitio. Solo sirve para que los links apunten al sitio publicado cuando probás en tu computadora (en el `.env` local: `EXPO_PUBLIC_URL_PUBLICA=https://wemi.piloto-vivo.workers.dev`).
 
 ## Cambios en la base de datos
-En un proyecto que ya tiene datos **no** se usa `esquema_completo.sql`: se corren, en orden, los scripts numerados de `fase1/` que falten (hoy llegan hasta el `21`). El script siguiente sería el `22`. Los scripts `08` y `10` cargan eventos de prueba y son opcionales (muchas de sus fechas ya pasaron y esos eventos no se muestran).
+En un proyecto que ya tiene datos **no** se usa `esquema_completo.sql`: se corren, en orden, los scripts numerados de `fase1/` que falten (hoy llegan hasta el `22`). El script siguiente sería el `23`. Los scripts `08` y `10` cargan eventos de prueba y son opcionales (muchas de sus fechas ya pasaron y esos eventos no se muestran).
 
 ## Pruebas automáticas de la base
 `fase1/pruebas/correr_pruebas.sh` arma una base PostgreSQL local temporal y corre las pruebas de registro, eventos, invitaciones, círculo, permisos y organizador. No toca Supabase. Necesita PostgreSQL 15 o superior instalado. Se corre desde la carpeta `fase1/`.
