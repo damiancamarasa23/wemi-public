@@ -43,7 +43,7 @@ export default function Cuenta({ completando, onListo, onYaTengoCuenta, quienInv
     const tel = aE164(pais, celular);
     if (!nombre.trim() || !apellido.trim()) return setError('Completá tu nombre y apellido.');
     if (!tel) return setError('Revisá el celular. ' + AYUDA_CELULAR[pais]);
-    if (!completando && clave.length < 8) return setError('La contraseña tiene que tener al menos 8 caracteres.');
+    if (!completando && clave.length < 6) return setError('La contraseña tiene que tener al menos 6 caracteres.');
     if (!provincia) return setError('Elegí tu provincia.');
     if (!localidad.trim()) return setError('Escribí tu localidad.');
     if (!rango) return setError('Elegí tu rango de edad.');
@@ -105,7 +105,7 @@ export default function Cuenta({ completando, onListo, onYaTengoCuenta, quienInv
       ) : null}
       {!completando ? (
         <View style={{ flexDirection: 'row' }}>
-          <Campo etiqueta="Contraseña" value={clave} onChangeText={setClave} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Mínimo 8 caracteres" />
+          <Campo etiqueta="Contraseña" value={clave} onChangeText={setClave} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Mínimo 6 caracteres" />
         </View>
       ) : null}
       <Selector etiqueta="Provincia" valor={provincia} opciones={PROVINCIAS[pais].map((p) => ({ clave: p, texto: p }))} onChange={setProvincia} placeholder="Elegí tu provincia" />
