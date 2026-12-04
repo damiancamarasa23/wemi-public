@@ -21,7 +21,7 @@ Node 22.13 o superior (o 24.3+).
 El sitio se publica solo en Cloudflare cada vez que se actualiza la rama `main` del repositorio. La configuración está descrita en el README de la raíz del repo, sección "Publicar el sitio". Para armar el sitio en tu compu: `npm run build` (crea la carpeta `dist`, usando el `.env` de esta carpeta).
 
 ## Qué incluye
-Ingreso y creación de cuenta, motivación, intereses, ambiente, estilo social, logística, home con "Mis eventos" (eventos propuestos por intereses en común; hay que correr los SQL 07, 08, 09, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 y 21), "Mis intereses" (ver y editar lo respondido en el registro) y perfil con foto.
+Ingreso y creación de cuenta, motivación, intereses, ambiente, estilo social, logística, home con "Mis eventos" (los eventos importados se proponen por intereses en común; los que crea una persona los ven solo quienes entran por su link; hay que correr los SQL 07, 08, 09, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 y 22), "Mis intereses" (ver y editar lo respondido en el registro) y perfil con foto.
 No incluye lectura de contactos ni invitaciones (eso queda para la app de celular).
 
 ## Base de datos

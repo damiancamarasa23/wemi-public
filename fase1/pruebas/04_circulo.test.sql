@@ -39,6 +39,8 @@ begin
   perform pg_temp.ok((select count(*) from public.mi_circulo()) = 1 and (select nombre from public.mi_circulo()) = 'Ana', 'Cris ve a Ana en su círculo');
   perform pg_temp.como(A);
   perform pg_temp.ok((select nombre from public.mi_circulo()) = 'Cris', 'Ana ve a Cris en su círculo (es recíproco)');
+  perform pg_temp.ok(not exists (select 1 from public.circulo_en_eventos() where evento_id = ev), 'sin invitación al evento, Ana no ve quién va');
+  perform public.registrar_invitacion_evento(ev);
   select * into r from public.circulo_en_eventos() where evento_id = ev;
   perform pg_temp.ok(r.nombre = 'Cris' and r.apellido = 'Díaz', 'Ana ve que Cris va a la peli');
 

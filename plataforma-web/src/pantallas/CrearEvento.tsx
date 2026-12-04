@@ -194,7 +194,7 @@ export default function CrearEvento({ pais, nombre, onVerEventos, onOtro, editar
         </View>
       </Seccion>
 
-      <Seccion titulo="Categorías" ayuda="Elegí todas las que describan el plan. Se lo proponemos a quienes marcaron alguna como interés. Si no elegís ninguna, solo lo vas a ver vos.">
+      <Seccion titulo="Categorías" ayuda="Elegí todas las que describan el plan. Tu evento lo ven solo las personas a las que invites con el link.">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {listaCategorias.map((c) => (
             <View key={c.clave} style={{ width: colCat, flexDirection: 'row' }}>

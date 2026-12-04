@@ -1,9 +1,9 @@
 -- ============================================================
--- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 21 ya aplicados)
+-- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 22 ya aplicados)
 --
 -- SOLO PARA UN PROYECTO NUEVO Y VACÍO DE SUPABASE (por ejemplo, el de producción).
 --   * Pegarlo entero en el SQL Editor y ejecutarlo UNA vez. No es re-ejecutable.
---   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 21).
+--   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 22).
 --   * Incluye: tablas, funciones, permisos, seguridad por filas, catálogo de intereses y preguntas, y el espacio
 --     privado de fotos. No incluye eventos de prueba (08 y 10), que son opcionales.
 --   * Después: Authentication > Providers > Phone: activar, y apagar "Enable phone confirmations".
@@ -138,6 +138,8 @@ begin
      and e.activo and e.cancelado_en is null
      and (e.fecha_inicio is null and e.fecha_fin is null
           or coalesce(e.fecha_fin, e.fecha_inicio)::date >= (now() at time zone 'America/Argentina/Buenos_Aires')::date)
+     and (e.creado_por is null or e.creado_por = v_uid
+          or exists (select 1 from public.evento_invitaciones ei where ei.evento_id = e.id and ei.usuario_id = v_uid))
    order by u.nombre, u.apellido;
 end $$;
 
@@ -471,7 +473,10 @@ begin
   candidatos as (   -- los únicos eventos que pueden terminar en la lista (el detalle se calcula solo para ellos)
     select r.evento_id from resp r where r.respuesta = 'me_anoto'
     union select inv.evento_id from inv
-    union select ei.evento_id from public.evento_intereses ei where ei.interes in (select interes from mios)
+    union select ei.evento_id from public.evento_intereses ei
+           join public.eventos ev on ev.id = ei.evento_id
+          where ei.interes in (select interes from mios)
+            and ev.creado_por is null          -- los eventos de una persona se ven solo con invitación
   ),
   base as (
     select e.*,
@@ -549,10 +554,9 @@ CREATE FUNCTION public.organizador_del_evento(p_evento uuid) RETURNS TABLE(nombr
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
     AS $$
-declare v_uid uuid := auth.uid(); v_pais text;
+declare v_uid uuid := auth.uid();
 begin
   if v_uid is null then raise exception 'No autenticado'; end if;
-  select u.pais into v_pais from public.usuarios u where u.id = v_uid;
   return query
   select o.nombre,
          exists (select 1 from public.circulo_vinculos v
@@ -562,7 +566,7 @@ begin
     from public.eventos e
     join public.usuarios o on o.id = e.creado_por
    where e.id = p_evento and e.activo
-     and (e.pais = v_pais
+     and (e.creado_por = v_uid
           or exists (select 1 from public.evento_invitaciones ei where ei.evento_id = e.id and ei.usuario_id = v_uid));
 end $$;
 

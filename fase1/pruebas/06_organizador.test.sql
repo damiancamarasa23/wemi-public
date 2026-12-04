@@ -11,6 +11,10 @@ begin
   ev := public.crear_evento('Peli', 'Cine', f, '22:00', null, 'Cine', array['cine'], null, null, null, null);
   perform pg_temp.como(C); perform pg_temp.intereses(array['cine']);
 
+  -- sin invitación, Cris no ve quién organiza; con el link sí
+  perform pg_temp.ok(not exists (select 1 from public.organizador_del_evento(ev)), 'sin invitación no hay datos del organizador');
+  perform public.registrar_invitacion_evento(ev);
+
   -- Cris no es del círculo de Ana: el aviso le corresponde
   select * into r from public.organizador_del_evento(ev);
   perform pg_temp.ok(r.nombre = 'Ana' and r.en_mi_circulo = false and r.es_mio = false, 'Cris ve que organiza Ana y que no es de su círculo');

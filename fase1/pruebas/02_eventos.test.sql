@@ -32,9 +32,11 @@ begin
   perform pg_temp.ok(r.aforo = 3 and r.cosas_a_saber = array['pets_friendly'], 'aforo y cosas a saber guardados');
 
   -- ----- visibilidad -----
-  perform pg_temp.como(A);   -- misma ciudad e interés: lo ve como propuesta
+  perform pg_temp.como(A);   -- misma ciudad e interés en común: igual NO lo ve (los eventos de una persona son solo por invitación)
+  perform pg_temp.ok(not exists (select 1 from public.mis_eventos() where id = ev), 'Ana no ve el evento de Cris solo por tener un interés en común');
+  perform pg_temp.ok(public.registrar_invitacion_evento(ev) = 'ok', 'Ana entra por el link');
   select * into r from public.mis_eventos() where id = ev;
-  perform pg_temp.ok(r.id is not null and r.estado = 'pendiente' and not r.invitado, 'Ana lo ve como propuesta por intereses');
+  perform pg_temp.ok(r.id is not null and r.estado = 'pendiente' and r.invitado, 'con el link lo ve como invitada');
   perform pg_temp.como(B);   -- otro país: no lo ve
   perform pg_temp.ok(not exists (select 1 from public.mis_eventos() where id = ev), 'Beto (ES) no ve un evento de AR');
 
