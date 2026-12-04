@@ -10,7 +10,7 @@ Node 22.13 o superior (o 24.3+).
 2. Completá en `.env`:
    - `EXPO_PUBLIC_SUPABASE_URL` con la URL de tu proyecto Supabase.
    - `EXPO_PUBLIC_SUPABASE_KEY` con la clave **pública** (anon o publishable). Nunca la secreta (service_role).
-   - (Opcional) `EXPO_PUBLIC_URL_PUBLICA` con la dirección del sitio publicado (por ejemplo `https://tu-sitio.netlify.app`). Si está, los links de invitación siempre apuntan ahí, también cuando probás en localhost.
+   - (Opcional) `EXPO_PUBLIC_URL_PUBLICA` con la dirección del sitio publicado (por ejemplo `https://wemi.dcamarasa.workers.dev`). Si está, los links de invitación siempre apuntan ahí, también cuando probás en localhost.
    - Proyecto nuevo y vacío de Supabase: en lugar de correr los scripts uno por uno, se usa `esquema_completo.sql` (una sola vez).
 3. `npm install`
 
@@ -18,10 +18,7 @@ Node 22.13 o superior (o 24.3+).
 `npm run web`  (se abre en el navegador)
 
 ## Publicar
-1. `npm run build` (crea la carpeta `dist`; hay que correrlo en la carpeta que tiene el `.env`).
-2. Arrastrá la carpeta `dist` a https://app.netlify.com/drop y obtenés un link para compartir.
-
-Cada vez que cambie la app, volvé a correr `npm run build` y subir `dist` de nuevo.
+El sitio se publica solo en Cloudflare cada vez que se actualiza la rama `main` del repositorio. La configuración está descrita en el README de la raíz del repo, sección "Publicar el sitio". Para armar el sitio en tu compu: `npm run build` (crea la carpeta `dist`, usando el `.env` de esta carpeta).
 
 ## Qué incluye
 Ingreso y creación de cuenta, motivación, intereses, ambiente, estilo social, logística, home con "Mis eventos" (eventos propuestos por intereses en común; hay que correr los SQL 07, 08, 09, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 y 21), "Mis intereses" (ver y editar lo respondido en el registro) y perfil con foto.

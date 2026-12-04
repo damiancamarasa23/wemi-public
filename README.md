@@ -6,7 +6,7 @@ Prueba de concepto de una plataforma para **conectar y reconectar personas a tra
 
 | Carpeta | Qué es |
 | --- | --- |
-| `plataforma-web/` | La aplicación web (Expo / React Native Web, TypeScript). Se publica como sitio estático (por ejemplo en Netlify). |
+| `plataforma-web/` | La aplicación web (Expo / React Native Web, TypeScript). Se publica como sitio estático en Cloudflare. |
 | `fase1/` | La base de datos en Supabase (Postgres): scripts SQL numerados, esquema completo y pruebas automáticas. |
 
 La web y la base se conectan solo a través de Supabase: la app llama a funciones definidas en los scripts de `fase1/`.
@@ -101,12 +101,24 @@ Compartí la URL y la clave pública con quienes van a correr el sitio por un ca
 
 ---
 
-## Publicar el sitio para compartirlo (opcional)
-1. En `plataforma-web/`: `npm run build`. Crea la carpeta `dist` con el sitio ya armado, usando el `.env` de esa carpeta.
-2. Arrastrá la carpeta `dist` a https://app.netlify.com/drop y obtenés un link público.
-3. Para que los links de invitación apunten al sitio publicado también cuando probás en tu compu, sumá al `.env`: `EXPO_PUBLIC_URL_PUBLICA=https://tu-sitio.netlify.app`.
+## Publicar el sitio
+El sitio publicado vive en Cloudflare (https://wemi.dcamarasa.workers.dev) y se actualiza solo: cada cambio que llega a la rama `main` de este repositorio dispara un build y un deploy nuevos. No hay que subir nada a mano.
 
-Cada vez que cambie la app hay que volver a correr `npm run build` y subir `dist` de nuevo.
+**Cómo está configurado (para quien administre Cloudflare)**
+1. En Cloudflare: **Workers & Pages > Create application**, conectar este repositorio de GitHub y la rama `main`.
+2. Build configuration:
+   - Root directory: `plataforma-web`
+   - Build command: `npm run build`
+   - Deploy command: `npx wrangler deploy`
+3. En **Settings > Build > Variables and secrets**, cargar como variables normales (no secretas):
+   - `EXPO_PUBLIC_SUPABASE_URL`
+   - `EXPO_PUBLIC_SUPABASE_KEY` (la clave pública `sb_publishable_…`, nunca la secret)
+   - `NODE_VERSION` = `22`
+4. El archivo `plataforma-web/wrangler.jsonc` ya indica que se publica la carpeta `dist` y que cualquier ruta devuelve la app.
+
+Las variables de Supabase se leen cuando se arma el sitio. Si se cambian, hay que hacer un nuevo deploy para que apliquen.
+
+`EXPO_PUBLIC_URL_PUBLICA` no hace falta en Cloudflare: sin ella, los links de invitación usan la dirección desde la que se abre el sitio. Solo sirve para que los links apunten al sitio publicado cuando probás en tu computadora (en el `.env` local: `EXPO_PUBLIC_URL_PUBLICA=https://wemi.dcamarasa.workers.dev`).
 
 ## Cambios en la base de datos
 En un proyecto que ya tiene datos **no** se usa `esquema_completo.sql`: se corren, en orden, los scripts numerados de `fase1/` que falten (hoy llegan hasta el `21`). El script siguiente sería el `22`. Los scripts `08` y `10` cargan eventos de prueba y son opcionales (muchas de sus fechas ya pasaron y esos eventos no se muestran).
