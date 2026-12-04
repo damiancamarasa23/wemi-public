@@ -61,9 +61,9 @@ function Flecha({ nombre, etiqueta, deshabilitada, onPress }: { nombre: string; 
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
       accessibilityState={{ disabled: deshabilitada }}
-      style={{ width: 48, height: 44, borderRadius: 12, borderWidth: 1.5, borderColor: deshabilitada ? '#D9CFC4' : C.border, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: 48, height: 44, borderRadius: 12, borderWidth: 1.5, borderColor: deshabilitada ? C.line : C.border, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Icono nombre={nombre} color={deshabilitada ? '#B8AEA3' : C.ink} grosor={2.4} />
+      <Icono nombre={nombre} color={deshabilitada ? C.iconoOff : C.ink} grosor={2.4} />
     </Pressable>
   );
 }

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { supabase } from '../supabase';
-import { C } from '../theme';
+import { C, FUENTE } from '../theme';
 import { Icono } from '../iconos';
 import { Aviso, Boton, Cargando, textoError, useAncho } from '../ui';
 import { DelCirculo, EventoMio } from '../eventos';
@@ -23,7 +23,7 @@ function Grupo({ titulo, ayuda, lista, grande, nombre, trabajando, delCirculo, o
     <View style={{ gap: 12 }}>
       <View style={{ gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Text accessibilityRole="header" style={{ fontSize: 19, fontWeight: '700', color: C.ink }}>{titulo}</Text>
+          <Text accessibilityRole="header" style={{ fontFamily: FUENTE.titulo, fontSize: 19, fontWeight: '700', color: C.ink }}>{titulo}</Text>
           <Text style={{ fontSize: 13, fontWeight: '700', color: C.muted, backgroundColor: C.line, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2, overflow: 'hidden' }}>{lista.length}</Text>
         </View>
         {ayuda ? <Text style={{ fontSize: 15, color: C.muted }}>{ayuda}</Text> : null}
@@ -108,7 +108,7 @@ export default function MisEventos({ onIrAIntereses, aviso, nombre, destacado, o
           <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' }}>
             <Icono nombre="calendario" color={C.accTxt} tam={34} />
           </View>
-          <Text style={{ fontSize: 20, fontWeight: '700', color: C.ink, textAlign: 'center' }}>Todavía no hay eventos para vos</Text>
+          <Text style={{ fontFamily: FUENTE.titulo, fontSize: 20, fontWeight: '700', color: C.ink, textAlign: 'center' }}>Todavía no hay eventos para vos</Text>
           <Text style={{ fontSize: 16, lineHeight: 23, color: C.muted, textAlign: 'center' }}>
             Te vamos a proponer eventos que coincidan con tus intereses. Mientras tanto, podés revisar y ajustar lo que marcaste.
           </Text>

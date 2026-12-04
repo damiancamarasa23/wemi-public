@@ -20,11 +20,11 @@ export default function Bienvenida({ quienInvita, eventoInvitado, onTengoCuenta,
     <Pantalla pie={<View style={{ gap: 6 }}><Boton texto="Ya tengo cuenta, ingresar" onPress={onTengoCuenta} /><Boton texto="Crear cuenta" secundario onPress={onCrearCuenta} /></View>}>
       {grande ? null : <View style={{ alignItems: 'center', paddingTop: 4 }}><Marca tam={30} /></View>}
       <Titulo>Bienvenido a Wemi</Titulo>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.soft, borderRadius: 16, padding: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.genteSoft, borderRadius: 16, padding: 16 }}>
         <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}>
-          <Icono nombre="invitar" tam={24} color={C.accTxt} grosor={2} />
+          <Icono nombre="invitar" tam={24} color={C.genteTxt} grosor={2} />
         </View>
-        <Text style={{ flex: 1, fontSize: 17, lineHeight: 24, fontWeight: '600', color: C.accTxt }}>
+        <Text style={{ flex: 1, fontSize: 17, lineHeight: 24, fontWeight: '600', color: C.genteTxt }}>
           {eventoInvitado ? `${quien} a "${eventoInvitado}".` : `${quien} a Wemi.`}
         </Text>
       </View>

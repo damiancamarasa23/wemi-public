@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { supabase } from '../supabase';
 import { AMBIENTE, COSAS_A_SABER } from '../datos';
-import { C } from '../theme';
+import { C, FUENTE } from '../theme';
 import { Icono } from '../iconos';
 import { Aviso, Boton, Casilla, CampoTexto, Seccion, Cargando, textoError, useAncho } from '../ui';
 import { SelectorFecha, SelectorHora, hoyISO } from '../selectores';
@@ -158,7 +158,7 @@ export default function CrearEvento({ pais, nombre, onVerEventos, onOtro, editar
             </View>
             <Text style={{ flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '700', color: C.ok }}>¡Listo! Tu evento ya está creado y quedaste anotado/a.</Text>
           </View>
-          <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700', color: C.ink }}>{creado.titulo}</Text>
+          <Text accessibilityRole="header" style={{ fontFamily: FUENTE.titulo, fontSize: 22, fontWeight: '700', color: C.ink }}>{creado.titulo}</Text>
           <Text style={{ fontSize: 16, color: C.muted }}>{creado.cuando}{creado.lugar ? ` · ${creado.lugar}` : ''}</Text>
           <Text style={{ fontSize: 17, fontWeight: '700', color: C.ink, marginTop: 6 }}>Invitá a tus amigos</Text>
           <CompartirEvento evento={creado} nombre={nombre} />

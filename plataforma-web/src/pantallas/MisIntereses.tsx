@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { supabase } from '../supabase';
 import { AMBIENTE, ESTILO_SOCIAL as ES, LOGISTICA as LG, MOTIVACIONES } from '../datos';
 import { Celda, Disponibilidad, Escala, Opciones } from '../preguntas';
-import { C } from '../theme';
+import { C, FUENTE } from '../theme';
 import { Icono } from '../iconos';
 import { Aviso, Boton, Cargando, Subtitulo, textoError, useAncho } from '../ui';
 
@@ -139,9 +139,9 @@ export default function MisIntereses() {
           const abierta = editando === b.id;
           const ancha = abierta || b.id === 'intereses';
           return (
-            <View key={b.id} style={{ width: grande && !ancha ? '49%' : '100%', backgroundColor: C.white, borderWidth: abierta ? 2 : 1, borderColor: abierta ? C.acc : C.line, borderRadius: 18, padding: 20, gap: 14, shadowColor: '#3A2A1E', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 10, elevation: 2 }}>
+            <View key={b.id} style={{ width: grande && !ancha ? '49%' : '100%', backgroundColor: C.white, borderWidth: abierta ? 2 : 1, borderColor: abierta ? C.acc : C.line, borderRadius: 18, padding: 20, gap: 14, shadowColor: C.sombra, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 10, elevation: 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                <Text accessibilityRole="header" style={{ fontSize: 19, fontWeight: '800', color: C.ink, flex: 1 }}>{b.titulo}</Text>
+                <Text accessibilityRole="header" style={{ fontFamily: FUENTE.titulo, fontSize: 19, fontWeight: '700', color: C.ink, flex: 1 }}>{b.titulo}</Text>
                 {!abierta ? (
                   <Pressable onPress={() => { setAviso(null); setEditando(b.id); }} accessibilityRole="button" accessibilityLabel={`Editar: ${b.titulo}`} style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.white, justifyContent: 'center' }}>
                     <Text style={{ fontSize: 15, fontWeight: '700', color: C.ink }}>Editar</Text>
@@ -176,7 +176,7 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string | null }) {
 }
 
 function Chip({ texto, tono }: { texto: string; tono?: Nivel }) {
-  const fondo = tono === 'habitual' ? C.soft : tono === 'no_interesa' ? '#F1EAE1' : '#FFFFFF';
+  const fondo = tono === 'habitual' ? C.soft : tono === 'no_interesa' ? C.hundido : C.white;
   const borde = tono === 'habitual' ? C.acc : C.line;
   return (
     <View style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: fondo, borderWidth: 1.5, borderColor: borde }}>
@@ -246,7 +246,7 @@ function Flecha({ nombre, etiqueta, deshabilitada, onPress }: { nombre: string; 
   return (
     <Pressable onPress={deshabilitada ? undefined : onPress} accessibilityRole="button" accessibilityLabel={etiqueta} accessibilityState={{ disabled: deshabilitada }}
       style={{ width: 44, height: 40, borderRadius: 10, borderWidth: 1.5, borderColor: deshabilitada ? C.line : C.border, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}>
-      <Icono nombre={nombre} color={deshabilitada ? '#B8AEA3' : C.ink} grosor={2.4} />
+      <Icono nombre={nombre} color={deshabilitada ? C.iconoOff : C.ink} grosor={2.4} />
     </Pressable>
   );
 }

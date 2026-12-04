@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { supabase } from '../supabase';
-import { C } from '../theme';
+import { C, FUENTE } from '../theme';
 import { Icono } from '../iconos';
 import { COSAS_A_SABER, AMBIENTE, TEXTO_AMBIENTE } from '../datos';
 import { Boton, textoError, s as estilos } from '../ui';
@@ -58,8 +58,8 @@ function Dato({ icono, texto, fuerte }: { icono: string; texto: string; fuerte?:
   );
 }
 
-function Chip({ texto, tono }: { texto: string; tono: 'ok' | 'acc' | 'err' | 'neutro' }) {
-  const t = { ok: [C.okSoft, C.ok], acc: [C.soft, C.accTxt], err: [C.errSoft, C.err], neutro: [C.bg, C.muted] }[tono];
+function Chip({ texto, tono }: { texto: string; tono: 'ok' | 'acc' | 'gente' | 'err' | 'neutro' }) {
+  const t = { ok: [C.okSoft, C.ok], acc: [C.soft, C.accTxt], gente: [C.genteSoft, C.genteTxt], err: [C.errSoft, C.err], neutro: [C.bg, C.muted] }[tono];
   return <Text style={{ alignSelf: 'flex-start', fontSize: 13, fontWeight: '700', color: t[1], backgroundColor: t[0], borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, overflow: 'hidden' }}>{texto}</Text>;
 }
 
@@ -84,7 +84,7 @@ function QuienesVan({ eventoId, anotados }: { eventoId: string; anotados: number
         <View key={p.usuario_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Avatar url={null} nombre={p.nombre} apellido={p.apellido} tam={32} />
           <Text style={{ flex: 1, fontSize: 15, color: C.ink }}>{p.nombre} {p.apellido}</Text>
-          {p.del_circulo ? <Text style={{ fontSize: 12, fontWeight: '700', color: C.accTxt, backgroundColor: C.soft, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' }}>De tu círculo</Text> : null}
+          {p.del_circulo ? <Text style={{ fontSize: 12, fontWeight: '700', color: C.genteTxt, backgroundColor: C.genteSoft, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' }}>De tu círculo</Text> : null}
         </View>
       ))}
       {lista.length > MAX ? (
@@ -107,7 +107,7 @@ export function Descartado({ titulo, onDeshacer }: { titulo: string; onDeshacer:
   );
 }
 
-const SOMBRA = { shadowColor: '#3A2A1E', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.07, shadowRadius: 10, elevation: 2 } as const;
+const SOMBRA = { shadowColor: C.sombra, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.07, shadowRadius: 10, elevation: 2 } as const;
 const AMBIENTE_VISIBLE = 3;
 
 export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onCancelar, circulo }: {
@@ -153,12 +153,12 @@ export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onC
                 <Text style={{ fontSize: 13, fontWeight: '700', color: C.ok }}>Estás anotado/a</Text>
               </View>
             ) : null}
-            {ev.invitado && !anotado && !cancelado ? <Chip texto="Te invitaron" tono="acc" /> : null}
+            {ev.invitado && !anotado && !cancelado ? <Chip texto="Te invitaron" tono="gente" /> : null}
             {ev.es_mio ? <Chip texto="Lo creaste vos" tono="neutro" /> : null}
           </View>
         ) : null}
         {cancelado && ev.cancelado_motivo ? <Text style={{ fontSize: 15, color: C.ink }}>Motivo: {ev.cancelado_motivo}</Text> : null}
-        <Text accessibilityRole="header" style={{ fontSize: 21, lineHeight: 27, fontWeight: '800', color: C.ink, textDecorationLine: cancelado ? 'line-through' : 'none' }}>{ev.titulo}</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: FUENTE.titulo, fontSize: 21, lineHeight: 27, fontWeight: '700', color: C.ink, textDecorationLine: cancelado ? 'line-through' : 'none' }}>{ev.titulo}</Text>
         <View style={{ gap: 6 }}>
           <Dato icono="calendario" fuerte texto={textoFecha(ev.fecha_inicio, ev.fecha_fin, ev.con_hora)} />
           {donde || ev.direccion ? <Dato icono="lugar" texto={[donde, ev.direccion].filter(Boolean).join(' — ')} /> : null}
@@ -235,7 +235,7 @@ export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onC
               {ev.anotados > 1 ? `Hay ${ev.anotados - 1} ${ev.anotados - 1 === 1 ? 'persona anotada' : 'personas anotadas'} además de vos. ` : ''}
               Les va a aparecer como cancelado y nadie más podrá sumarse. No se puede deshacer.
             </Text>
-            <TextInput accessibilityLabel="Motivo (opcional)" placeholder="Motivo (opcional), por ejemplo: se suspende por lluvia" placeholderTextColor="#8A8177" maxLength={300} value={motivo} onChangeText={setMotivo} style={[estilos.input, { minWidth: 0, flex: 0 }]} />
+            <TextInput accessibilityLabel="Motivo (opcional)" placeholder="Motivo (opcional), por ejemplo: se suspende por lluvia" placeholderTextColor={C.placeholder} maxLength={300} value={motivo} onChangeText={setMotivo} style={[estilos.input, { minWidth: 0, flex: 0 }]} />
             <Boton texto="Sí, cancelar el evento" cargando={enviando} onPress={async () => { setEnviando(true); const ok = await onCancelar(motivo); setEnviando(false); if (!ok) return; }} />
             <Boton texto="Volver" secundario onPress={() => setCancelando(false)} />
           </View>
@@ -255,7 +255,7 @@ export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onC
         ) : (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}><Boton texto={completo ? 'Completo' : 'Me sumo'} compacto habilitado={!completo} cargando={ocupado || comprobando} onPress={intentarSumarse} /></View>
-            <View style={{ flex: 1 }}><Boton texto="No me interesa" contorno compacto habilitado={!ocupado} onPress={() => onResponder('no_me_interesa')} /></View>
+            <View style={{ flex: 1 }}><Boton texto="No me va" contorno compacto habilitado={!ocupado} onPress={() => onResponder('no_me_interesa')} /></View>
           </View>
         )}
       </View>

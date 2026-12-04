@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { ARCHIVOS_FUENTES } from './src/fuentes';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { claveSecreta, configurado, supabase } from './src/supabase';
 import { pasoPendiente, Fase } from './src/pasos';
@@ -22,6 +24,7 @@ import { capturarCodigoDelLink, codigoGuardado, eventoGuardado, nombreDeQuienInv
 capturarCodigoDelLink();
 
 export default function App() {
+  const [fuentesListas, errorFuentes] = useFonts(ARCHIVOS_FUENTES);
   const [fase, setFase] = useState<Fase>('cargando');
   const [quienInvita, setQuienInvita] = useState<string | null>(null);
   const [eventoInvitado, setEventoInvitado] = useState<string | null>(null);
@@ -76,7 +79,9 @@ export default function App() {
   }, []);
 
   let contenido: React.ReactNode;
-  if (!configurado) {
+  if (!fuentesListas && !errorFuentes) {
+    contenido = <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }}><ActivityIndicator size="large" color={C.acc} /></View>;
+  } else if (!configurado) {
     contenido = (
       <Pantalla>
         <Titulo>Falta configurar la app</Titulo>

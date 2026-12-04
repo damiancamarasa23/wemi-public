@@ -1,17 +1,35 @@
 export const C = {
-  ink: '#1F1B16',
-  muted: '#5C534A',
-  bg: '#FBF7F2',
-  acc: '#B4472B',
-  soft: '#F7E3DC',
-  accTxt: '#8A3320',
-  border: '#8F8377',
-  line: '#D9CFC4',
-  ok: '#1E6B52',
-  okSoft: '#E3F2EC',
+  // Base
+  ink: '#14182B',
+  muted: '#4A5068',
+  bg: '#F4F5F9',
   white: '#FFFFFF',
-  disabledBg: '#EBD9D2',
-  disabledTxt: '#7A4A3B',
+  // Azul: todo lo que se puede hacer (botones, enlaces, menú activo)
+  acc: '#2F3EC8',
+  soft: '#E6E9FB',
+  accTxt: '#2F3EC8',
+  // Coral: solo personas que conocés (avatares, tu círculo, quién te invitó)
+  gente: '#FF6F59',
+  genteSoft: '#FFE4DE',
+  genteTxt: '#B02E1B',
+  // Bordes y estados
+  border: '#7C8199',
+  line: '#D7DAE6',
+  ok: '#1B7A5A',
+  okSoft: '#E3F3EC',
+  disabledBg: '#E3E5F0',
+  disabledTxt: '#5A5F78',
   err: '#B3261E',
   errSoft: '#FBE9E7',
+  // Apoyos
+  hueco: '#E7E9F2',
+  hundido: '#EAECF4',
+  placeholder: '#6B7088',
+  iconoOff: '#A9ADBF',
+  sombra: '#14182B',
+};
+
+/** Nombres con los que se registran las fuentes (ver fuentes.ts). */
+export const FUENTE = {
+  titulo: 'Bricolage_700, system-ui, sans-serif',
 };

@@ -4,7 +4,8 @@ import {
   StyleSheet, Text, TextInput, TextInputProps, View, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { C } from './theme';
+import { C, FUENTE } from './theme';
+import Svg, { Circle } from 'react-native-svg';
 import { Icono } from './iconos';
 
 /** true en pantallas de computadora (más de 900 px de ancho). */
@@ -38,7 +39,7 @@ export function Pantalla({ children, pie, onSalir, textoSalir = 'Salir', ancho =
       ) : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={[s.cont, grande && { padding: 32, alignItems: 'center' }]} keyboardShouldPersistTaps="handled">
-          <View style={[{ width: '100%', maxWidth: max, gap: 16 }, grande && { backgroundColor: C.white, borderRadius: 24, borderWidth: 1, borderColor: C.line, padding: 40, gap: 20, shadowColor: '#3A2A1E', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.07, shadowRadius: 18, elevation: 3 }]}>
+          <View style={[{ width: '100%', maxWidth: max, gap: 16 }, grande && { backgroundColor: C.white, borderRadius: 24, borderWidth: 1, borderColor: C.line, padding: 40, gap: 20, shadowColor: C.sombra, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.07, shadowRadius: 18, elevation: 3 }]}>
             {!grande ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Marca tam={22} />
@@ -69,21 +70,22 @@ export function Cargando({ filas = 3, alto = 120 }: { filas?: number; alto?: num
   return (
     <Animated.View accessibilityRole="progressbar" accessibilityLabel="Cargando" style={{ opacity: a, gap: 14 }}>
       {Array.from({ length: filas }).map((_, i) => (
-        <View key={i} style={{ height: alto, borderRadius: 18, backgroundColor: '#EFE7DD' }} />
+        <View key={i} style={{ height: alto, borderRadius: 18, backgroundColor: C.hueco }} />
       ))}
     </Animated.View>
   );
 }
 
-/** Logotipo: una marca cuadrada con la inicial y el nombre. */
+/** Logotipo: dos aros que se cruzan (vos y tu gente) y el nombre. */
 export function Marca({ tam = 26 }: { tam?: number }) {
-  const lado = Math.round(tam * 1.3);
+  const alto = Math.round(tam * 1.05);
   return (
-    <View accessibilityRole="header" accessibilityLabel="Wemi" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={{ width: lado, height: lado, borderRadius: lado * 0.32, backgroundColor: C.acc, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: C.white, fontSize: tam * 0.85, fontWeight: '800', lineHeight: tam }}>W</Text>
-      </View>
-      <Text style={{ fontSize: tam, fontWeight: '800', letterSpacing: 0.3, color: C.ink }}>Wemi</Text>
+    <View accessibilityRole="header" accessibilityLabel="Wemi" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Svg width={alto * 1.6} height={alto} viewBox="0 0 44 28" accessibilityElementsHidden>
+        <Circle cx={14} cy={14} r={11} fill="none" stroke={C.acc} strokeWidth={4} />
+        <Circle cx={30} cy={14} r={11} fill="none" stroke={C.gente} strokeWidth={4} />
+      </Svg>
+      <Text style={{ fontFamily: FUENTE.titulo, fontSize: Math.round(tam * 1.1), fontWeight: '700', letterSpacing: -0.5, color: C.ink }}>wemi</Text>
     </View>
   );
 }
@@ -93,7 +95,7 @@ export function Progreso({ n, total = 6 }: { n: number; total?: number }) {
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {Array.from({ length: total }).map((_, i) => (
-          <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < n ? C.acc : '#E3D8CC' }} />
+          <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < n ? C.acc : C.line }} />
         ))}
       </View>
       <Text style={s.chico}>Paso {n} de {total}</Text>
@@ -107,7 +109,7 @@ export const Titulo = ({ children }: { children: React.ReactNode }) => (
 export const Subtitulo = ({ children }: { children: React.ReactNode }) => <Text style={s.sub}>{children}</Text>;
 
 export function Aviso({ texto, tipo = 'error' }: { texto: string; tipo?: 'error' | 'ok' | 'info' }) {
-  const fondo = tipo === 'error' ? C.errSoft : tipo === 'ok' ? C.okSoft : '#FFFFFF';
+  const fondo = tipo === 'error' ? C.errSoft : tipo === 'ok' ? C.okSoft : C.white;
   const color = tipo === 'error' ? C.err : tipo === 'ok' ? C.ok : C.ink;
   return (
     <View accessibilityLiveRegion="polite" style={{ backgroundColor: fondo, borderRadius: 12, padding: 12, borderWidth: tipo === 'info' ? 1.5 : 0, borderColor: C.border }}>
@@ -158,7 +160,7 @@ export function Campo({ etiqueta, ayuda, prefijo, ...resto }: { etiqueta: string
         ) : null}
         <TextInput
           accessibilityLabel={etiqueta}
-          placeholderTextColor="#8A8177"
+          placeholderTextColor={C.placeholder}
           style={[s.input, { minWidth: 0, flexShrink: 1 }, foco && s.enFoco]}
           onFocus={() => setFoco(true)}
           onBlur={(e) => { setFoco(false); resto.onBlur?.(e); }}
@@ -186,7 +188,7 @@ export function Selector({ etiqueta, valor, opciones, onChange, placeholder, des
         accessibilityState={{ disabled: !!deshabilitado }}
         style={[s.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: deshabilitado ? 0.5 : 1 }]}
       >
-        <Text style={{ fontSize: 17, color: actual ? C.ink : '#8A8177', flex: 1 }}>{actual ? actual.texto : placeholder}</Text>
+        <Text style={{ fontSize: 17, color: actual ? C.ink : C.placeholder, flex: 1 }}>{actual ? actual.texto : placeholder}</Text>
         <Icono nombre="abajo" color={C.ink} tam={22} />
       </Pressable>
       <Modal visible={abierto} transparent animationType="fade" onRequestClose={() => setAbierto(false)}>
@@ -228,7 +230,7 @@ export function Casilla({ marcada, onCambio, texto }: { marcada: boolean; onCamb
 /** Mensaje legible a partir de un error de Supabase. */
 export function textoError(e: { message?: string } | null | undefined): string {
   const m = e?.message ?? 'Algo salió mal';
-  if (/Failed to fetch|Network request failed/i.test(m)) return 'No hay conexión. Revisá tu internet e intentá de nuevo.';
+  if (/Failed to fetch|Network request failed/i.test(m)) return 'No pudimos conectarnos. Revisá tu internet y probá de nuevo.';
   return m;
 }
 
@@ -236,13 +238,13 @@ export const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
   cont: { padding: 22, gap: 16, flexGrow: 1 },
   pie: { paddingHorizontal: 22, paddingTop: 10, paddingBottom: 14, gap: 4, backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.line },
-  h1: { fontSize: 28, lineHeight: 34, fontWeight: '700', color: C.ink },
+  h1: { fontFamily: FUENTE.titulo, fontSize: 28, lineHeight: 34, fontWeight: '700', color: C.ink },
   sub: { fontSize: 17, lineHeight: 25, color: C.muted },
   chico: { fontSize: 14, lineHeight: 20, color: C.muted },
   etiqueta: { fontSize: 15, fontWeight: '600', color: C.ink },
   enFoco: { borderColor: C.acc, borderWidth: 2 },
   input: { flex: 1, minHeight: 52, borderWidth: 1.5, borderColor: C.border, borderRadius: 12, backgroundColor: C.white, paddingHorizontal: 14, fontSize: 17, color: C.ink },
-  prefijo: { minHeight: 52, borderWidth: 1.5, borderColor: C.border, borderRadius: 12, backgroundColor: '#F1EAE1', paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  prefijo: { minHeight: 52, borderWidth: 1.5, borderColor: C.border, borderRadius: 12, backgroundColor: C.hundido, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   boton: { minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   fila: { minHeight: 56, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 12, borderWidth: 1.5, borderColor: C.line, marginBottom: 8, backgroundColor: C.white },
   salir: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' },
@@ -260,7 +262,7 @@ export function CampoTexto({ etiqueta, ayuda, obligatorio, multilinea, ...resto 
       <Text style={s.etiqueta}>{etiqueta}{obligatorio ? ' *' : ''}</Text>
       <TextInput
         accessibilityLabel={etiqueta}
-        placeholderTextColor="#8A8177"
+        placeholderTextColor={C.placeholder}
         multiline={multilinea}
         numberOfLines={multilinea ? 4 : 1}
         style={[s.input, { minWidth: 0, flex: 0 }, multilinea ? { minHeight: 110, paddingTop: 14, textAlignVertical: 'top' } : null, foco && s.enFoco]}
@@ -275,9 +277,9 @@ export function CampoTexto({ etiqueta, ayuda, obligatorio, multilinea, ...resto 
 
 export function Seccion({ titulo, ayuda, children, elevada }: { titulo: string; ayuda?: string; children: React.ReactNode; elevada?: boolean }) {
   return (
-    <View style={{ zIndex: elevada ? 10 : 0, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 22, gap: 16, shadowColor: '#3A2A1E', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 10, elevation: 2 }}>
+    <View style={{ zIndex: elevada ? 10 : 0, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 22, gap: 16, shadowColor: C.sombra, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 10, elevation: 2 }}>
       <View style={{ gap: 2 }}>
-        <Text accessibilityRole="header" style={{ fontSize: 19, fontWeight: '800', color: C.ink }}>{titulo}</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: FUENTE.titulo, fontSize: 19, fontWeight: '700', color: C.ink }}>{titulo}</Text>
         {ayuda ? <Text style={{ fontSize: 15, lineHeight: 21, color: C.muted }}>{ayuda}</Text> : null}
       </View>
       {children}

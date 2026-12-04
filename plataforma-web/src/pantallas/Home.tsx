@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../supabase';
 import { Avatar } from '../avatar';
 import { useMiUsuario } from '../perfil';
-import { C } from '../theme';
+import { C, FUENTE } from '../theme';
 import { Icono } from '../iconos';
 import { Aviso, Boton, textoError, useAncho, Marca } from '../ui';
 import Perfil from './Perfil';
@@ -25,13 +25,13 @@ function BannerInvitaciones({ lista, ocupado, error, onResponder }: { lista: Pen
     <View style={{ gap: 10 }}>
       {error ? <Aviso texto={error} /> : null}
       {lista.map((p) => (
-        <View key={p.vinculo_id} accessibilityLiveRegion="polite" style={{ backgroundColor: C.soft, borderWidth: 1.5, borderColor: C.acc, borderRadius: 16, padding: 16, gap: 12 }}>
+        <View key={p.vinculo_id} accessibilityLiveRegion="polite" style={{ backgroundColor: C.genteSoft, borderWidth: 1.5, borderColor: C.gente, borderRadius: 16, padding: 16, gap: 12 }}>
           <Text style={{ fontSize: 17, lineHeight: 24, color: C.ink }}>
             <Text style={{ fontWeight: '700' }}>{`${p.nombre} ${p.apellido}`.trim()}</Text> te invitó a su círculo. Si aceptás, se ven en el círculo de los dos y pueden ver a qué planes se anotan.
           </Text>
-          <View style={{ flexDirection: 'row', gap: 10, maxWidth: 420 }}>
-            <View style={{ flex: 1 }}><Boton texto="Sumarme" cargando={ocupado === p.vinculo_id} onPress={() => onResponder(p.vinculo_id, true)} /></View>
-            <View style={{ flex: 1 }}><Boton texto="No, gracias" secundario habilitado={ocupado !== p.vinculo_id} onPress={() => onResponder(p.vinculo_id, false)} /></View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, maxWidth: 420 }}>
+            <View style={{ flexGrow: 1, minWidth: 200 }}><Boton texto="Aceptar invitación" cargando={ocupado === p.vinculo_id} onPress={() => onResponder(p.vinculo_id, true)} /></View>
+            <View style={{ flexGrow: 1, minWidth: 120 }}><Boton texto="No, gracias" secundario habilitado={ocupado !== p.vinculo_id} onPress={() => onResponder(p.vinculo_id, false)} /></View>
           </View>
         </View>
       ))}
@@ -87,7 +87,7 @@ export default function Home({ onSalir, onCompletarPerfil, eventoDestacado }: { 
     else setVersionCirculo((v) => v + 1);
     await cargarPendientes();
   }
-  const banner = (
+  const banner = (seccion === 'inicio' || seccion === 'circulo') ? (
     <View style={{ gap: 12 }}>
       {perfilIncompleto ? (
         <View style={{ backgroundColor: C.white, borderWidth: 1.5, borderColor: C.line, borderRadius: 16, padding: 16, gap: 10 }}>
@@ -98,7 +98,7 @@ export default function Home({ onSalir, onCompletarPerfil, eventoDestacado }: { 
       ) : null}
       <BannerInvitaciones lista={pendientes} ocupado={ocupado} error={errorInv} onResponder={responderInvitacion} />
     </View>
-  );
+  ) : null;
   const grande = useAncho();
   useEffect(() => { if (seccion !== 'inicio') setAvisoCreado(null); }, [seccion]);
   const irACrear = () => { if (editandoId) setVersionCrear((v) => v + 1); setEditandoId(null); setSeccion('crear'); };
@@ -139,7 +139,7 @@ export default function Home({ onSalir, onCompletarPerfil, eventoDestacado }: { 
         <ScrollView contentContainerStyle={{ padding: 32, alignItems: 'center', flexGrow: 1 }}>
           <View style={{ width: '100%', maxWidth: 1100, gap: 16, flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-              <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: '800', color: C.ink }}>{titulo}</Text>
+              <Text accessibilityRole="header" style={{ fontFamily: FUENTE.titulo, fontSize: 28, fontWeight: '700', color: C.ink }}>{titulo}</Text>
               <Text style={{ fontSize: 15, color: C.muted }}>Hola, {usuario?.nombre ?? ''}</Text>
             </View>
             {banner}
@@ -158,11 +158,11 @@ export default function Home({ onSalir, onCompletarPerfil, eventoDestacado }: { 
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 14, color: C.muted }}>Hola,</Text>
-          <Text numberOfLines={1} style={{ fontSize: 22, fontWeight: '700', color: C.ink }}>{cargando ? ' ' : `${usuario?.nombre ?? ''} ${usuario?.apellido ?? ''}`.trim()}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: FUENTE.titulo, fontSize: 22, fontWeight: '700', color: C.ink }}>{cargando ? ' ' : `${usuario?.nombre ?? ''} ${usuario?.apellido ?? ''}`.trim()}</Text>
         </View>
       </View>
       <View style={{ flex: 1, paddingHorizontal: 22, paddingTop: 8, paddingBottom: 12 }}>
-        <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: C.ink, marginBottom: 8 }}>
+        <Text accessibilityRole="header" style={{ fontFamily: FUENTE.titulo, fontSize: 20, fontWeight: '700', color: C.ink, marginBottom: 8 }}>
           {{ inicio: 'Mis eventos', crear: editandoId ? 'Editar evento' : 'Crear evento', circulo: 'Mi círculo', intereses: 'Mis intereses' }[seccion]}
         </Text>
         <ScrollView contentContainerStyle={{ gap: 12 }}>{banner}{contenido}</ScrollView>

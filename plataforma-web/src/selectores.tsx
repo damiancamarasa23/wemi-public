@@ -40,10 +40,10 @@ function Boton({ etiqueta, texto, vacio, abierto, onPress, icono, obligatorio, d
         accessibilityRole="button"
         accessibilityLabel={`${etiqueta}: ${vacio ? 'sin elegir' : texto}`}
         accessibilityState={{ expanded: abierto, disabled: !!deshabilitado }}
-        style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 12, borderWidth: abierto ? 2 : 1.5, borderColor: abierto ? C.acc : C.border, backgroundColor: deshabilitado ? '#F1EAE1' : C.white }}
+        style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 12, borderWidth: abierto ? 2 : 1.5, borderColor: abierto ? C.acc : C.border, backgroundColor: deshabilitado ? C.hundido : C.white }}
       >
         <Icono nombre={icono} tam={20} color={C.muted} />
-        <Text numberOfLines={1} style={{ flex: 1, fontSize: 17, color: vacio ? '#8A8177' : C.ink }}>{texto}</Text>
+        <Text numberOfLines={1} style={{ flex: 1, fontSize: 17, color: vacio ? C.placeholder : C.ink }}>{texto}</Text>
       </Pressable>
     </View>
   );
@@ -113,7 +113,7 @@ export function SelectorFecha({ etiqueta = 'Fecha', valor, onChange, obligatorio
                       accessibilityState={{ selected: elegido, disabled: pasado }}
                       style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: elegido ? C.acc : 'transparent', borderWidth: esHoy && !elegido ? 1.5 : 0, borderColor: C.acc }}
                     >
-                      <Text style={{ fontSize: 16, fontWeight: elegido || esHoy ? '700' : '500', color: elegido ? C.white : pasado ? '#B7ADA2' : esHoy ? C.acc : C.ink }}>{d}</Text>
+                      <Text style={{ fontSize: 16, fontWeight: elegido || esHoy ? '700' : '500', color: elegido ? C.white : pasado ? C.iconoOff : esHoy ? C.acc : C.ink }}>{d}</Text>
                     </Pressable>
                   </View>
                 );

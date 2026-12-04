@@ -5,7 +5,7 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { supabase } from '../supabase';
 import { Avatar } from '../avatar';
 import { base64ABytes, MiUsuario } from '../perfil';
-import { C } from '../theme';
+import { C, FUENTE } from '../theme';
 import { Aviso, Boton, Pantalla, Titulo, textoError } from '../ui';
 
 const PAISES: Record<string, string> = { AR: 'Argentina', ES: 'España' };
@@ -57,7 +57,7 @@ export default function Perfil({ usuario, fotoUrl, onCambio, onVolver, onSalir }
       <Titulo>Mi perfil</Titulo>
       <View style={{ alignItems: 'center', gap: 14 }}>
         <Avatar url={fotoUrl} nombre={usuario.nombre} apellido={usuario.apellido} tam={112} />
-        <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{`${usuario.nombre} ${usuario.apellido}`}</Text>
+        <Text style={{ fontFamily: FUENTE.titulo, fontSize: 22, fontWeight: '700', color: C.ink }}>{`${usuario.nombre} ${usuario.apellido}`}</Text>
         <View style={{ width: '100%', maxWidth: 280 }}>
           <Boton texto={fotoUrl ? 'Cambiar foto' : 'Agregar foto'} contorno compacto cargando={subiendo} onPress={cambiarFoto} />
         </View>
