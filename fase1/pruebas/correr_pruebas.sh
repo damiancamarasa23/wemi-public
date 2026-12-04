@@ -5,7 +5,7 @@
 #       Necesita PostgreSQL 15 o superior y poder crear bases (usuario postgres).
 set -u
 cd "$(dirname "$0")"
-DB=zuma_pruebas
+DB=wemi_pruebas
 PSQL="psql -X -q -v ON_ERROR_STOP=1 -d $DB"
 as_pg() { if [ "$(id -u)" = "0" ]; then su postgres -c "$*"; else bash -c "$*"; fi; }
 

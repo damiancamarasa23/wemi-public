@@ -177,7 +177,7 @@ export default function CrearEvento({ pais, nombre, onVerEventos, onOtro, editar
         {editarId ? 'Cambiá lo que necesites. Lo que tiene * es obligatorio.' : 'Armá un plan y compartilo. Lo que tiene * es obligatorio. Vos quedás anotado/a automáticamente.'}
       </Text>
       {editarId && anotadosPrevios > 1 ? (
-        <Aviso tipo="info" texto={`Ya hay ${anotadosPrevios - 1} ${anotadosPrevios - 1 === 1 ? 'persona anotada' : 'personas anotadas'} además de vos. Si cambiás la fecha, la hora o el lugar, avisales por fuera de Zuma: por ahora no reciben una notificación.`} />
+        <Aviso tipo="info" texto={`Ya hay ${anotadosPrevios - 1} ${anotadosPrevios - 1 === 1 ? 'persona anotada' : 'personas anotadas'} además de vos. Si cambiás la fecha, la hora o el lugar, avisales por fuera de Wemi: por ahora no reciben una notificación.`} />
       ) : null}
 
       <Seccion titulo="Lo básico">

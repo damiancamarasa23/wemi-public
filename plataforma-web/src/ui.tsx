@@ -79,11 +79,11 @@ export function Cargando({ filas = 3, alto = 120 }: { filas?: number; alto?: num
 export function Marca({ tam = 26 }: { tam?: number }) {
   const lado = Math.round(tam * 1.3);
   return (
-    <View accessibilityRole="header" accessibilityLabel="Zuma" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <View accessibilityRole="header" accessibilityLabel="Wemi" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <View style={{ width: lado, height: lado, borderRadius: lado * 0.32, backgroundColor: C.acc, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: C.white, fontSize: tam * 0.85, fontWeight: '800', lineHeight: tam }}>Z</Text>
+        <Text style={{ color: C.white, fontSize: tam * 0.85, fontWeight: '800', lineHeight: tam }}>W</Text>
       </View>
-      <Text style={{ fontSize: tam, fontWeight: '800', letterSpacing: 0.3, color: C.ink }}>Zuma</Text>
+      <Text style={{ fontSize: tam, fontWeight: '800', letterSpacing: 0.3, color: C.ink }}>Wemi</Text>
     </View>
   );
 }

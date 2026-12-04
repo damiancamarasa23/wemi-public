@@ -85,7 +85,7 @@ export default function Cuenta({ completando, onListo, onYaTengoCuenta, quienInv
         <Aviso tipo="info" texto={
           eventoInvitado
             ? `${quienInvita ? `${quienInvita} te invitó` : 'Te invitaron'} a "${eventoInvitado}". Creá tu cuenta y ya podés confirmar si vas. El resto de tu perfil lo completás después.`
-            : `${quienInvita} te invitó a Zuma. Creá tu cuenta y, cuando termines, vas a poder elegir si sumarte a su círculo.`
+            : `${quienInvita} te invitó a Wemi. Creá tu cuenta y, cuando termines, vas a poder elegir si sumarte a su círculo.`
         } />
       ) : null}
       <Subtitulo>Usá tu celular para ingresar.</Subtitulo>
@@ -99,7 +99,7 @@ export default function Cuenta({ completando, onListo, onYaTengoCuenta, quienInv
       </View>
       {yaExiste ? (
         <View style={{ gap: 8 }}>
-          <Aviso tipo="info" texto="Este celular ya tiene cuenta en Zuma. Ingresá con tu contraseña en lugar de crear otra." />
+          <Aviso tipo="info" texto="Este celular ya tiene cuenta en Wemi. Ingresá con tu contraseña en lugar de crear otra." />
           <Boton texto="Ingresar con este celular" onPress={() => onYaTengoCuenta({ pais, celular })} />
         </View>
       ) : null}

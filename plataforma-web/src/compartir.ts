@@ -15,7 +15,7 @@ export function abrirWhatsApp(texto: string) {
   else window.location.href = url; // solo si el navegador bloqueó la pestaña nueva
 }
 
-/** Link para invitar a Zuma (y, si se pasa, a un evento puntual). */
+/** Link para invitar a Wemi (y, si se pasa, a un evento puntual). */
 export function linkInvitacion(codigo: string, eventoId?: string): string {
   const p = new URLSearchParams();
   if (eventoId) p.set('evento', eventoId);
@@ -29,7 +29,7 @@ export function textoInvitacionEvento(o: { nombre?: string; titulo: string; cuan
   const donde = o.lugar ? ` en ${o.lugar}` : '';
   const cuando = o.cuando ? ` (${o.cuando})` : '';
   const quien = o.nombre ? `${o.nombre} te invita` : 'Te invito';
-  return `${quien} a "${o.titulo}"${cuando}${donde}. Mirá los detalles y confirmá si venís en Zuma: ${o.link}`;
+  return `${quien} a "${o.titulo}"${cuando}${donde}. Mirá los detalles y confirmá si venís en Wemi: ${o.link}`;
 }
 
 export const puedeCompartirNativo = () => typeof navigator !== 'undefined' && typeof (navigator as { share?: unknown }).share === 'function';

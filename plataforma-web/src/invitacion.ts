@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 
-const CLAVE = 'zuma_inv';
-const CLAVE_EVENTO = 'zuma_evento';
+const CLAVE = 'wemi_inv';
+const CLAVE_EVENTO = 'wemi_evento';
 
 /** Si la página se abrió con un link de invitación (?inv=CODIGO), guarda el código y limpia la dirección. */
 export function capturarCodigoDelLink() {

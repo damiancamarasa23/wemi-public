@@ -1,4 +1,4 @@
-# Zuma (repositorio `wemi`)
+# Wemi
 
 Prueba de concepto de una plataforma para **conectar y reconectar personas a través de actividades recreativas** en Buenos Aires y Barcelona. Cada persona arma su perfil de intereses y su círculo de contactos; cuando alguien de su círculo comparte un interés o va a un evento, lo ve en la app, y las invitaciones se comparten por WhatsApp.
 
@@ -35,7 +35,7 @@ cd wemi
 
 ### Paso 2. Crear tu proyecto en Supabase
 1. En https://supabase.com entrá a tu cuenta y tocá **New project**.
-2. Elegí un nombre (por ejemplo `zuma-prueba`), una contraseña para la base de datos (guardala, aunque no la vas a usar en este paso) y la región más cercana.
+2. Elegí un nombre (por ejemplo `wemi-prueba`), una contraseña para la base de datos (guardala, aunque no la vas a usar en este paso) y la región más cercana.
 3. Esperá un par de minutos a que termine de crearse.
 
 Cada persona debe crear **su propio proyecto**. No compartas la base de otra persona ni mezcles datos de prueba con datos reales.

@@ -11,7 +11,7 @@ type Persona = { usuario_id: string; nombre: string; apellido: string };
 
 function invitarPorWhatsApp(codigo: string, nombre?: string) {
   const quien = nombre ? `Soy ${nombre}. ` : '';
-  abrirWhatsApp(`${quien}Estoy usando Zuma para encontrar planes y reencontrarme con gente que comparte mis intereses. Sumate acá: ${linkInvitacion(codigo)}`);
+  abrirWhatsApp(`${quien}Estoy usando Wemi para encontrar planes y reencontrarme con gente que comparte mis intereses. Sumate acá: ${linkInvitacion(codigo)}`);
 }
 
 export default function MiCirculo({ nombre, version }: { nombre?: string; version: number }) {

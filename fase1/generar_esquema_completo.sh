@@ -42,7 +42,7 @@ acl = "\n".join(l for l in open(f"{t}/acl.out").read().splitlines() if l.startsw
 seed = "\n".join(l for l in open(f"{t}/seed.sql").read().splitlines() if l.startswith("INSERT"))
 storage = open(f"{t}/storage.sql").read()
 head = f"""-- ============================================================
--- ESQUEMA COMPLETO DE ZUMA (estado actual: scripts 01 a {ult} ya aplicados)
+-- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a {ult} ya aplicados)
 --
 -- SOLO PARA UN PROYECTO NUEVO Y VACÍO DE SUPABASE (por ejemplo, el de producción).
 --   * Pegarlo entero en el SQL Editor y ejecutarlo UNA vez. No es re-ejecutable.
