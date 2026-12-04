@@ -102,7 +102,7 @@ Compartí la URL y la clave pública con quienes van a correr el sitio por un ca
 ---
 
 ## Publicar el sitio
-El sitio publicado vive en Cloudflare (https://wemi.dcamarasa.workers.dev) y se actualiza solo: cada cambio que llega a la rama `main` de este repositorio dispara un build y un deploy nuevos. No hay que subir nada a mano.
+El sitio publicado vive en Cloudflare (https://wemi.piloto-vivo.workers.dev) y se actualiza solo: cada cambio que llega a la rama `main` de este repositorio dispara un build y un deploy nuevos. No hay que subir nada a mano.
 
 **Cómo está configurado (para quien administre Cloudflare)**
 1. En Cloudflare: **Workers & Pages > Create application**, conectar este repositorio de GitHub y la rama `main`.
@@ -118,7 +118,7 @@ El sitio publicado vive en Cloudflare (https://wemi.dcamarasa.workers.dev) y se 
 
 Las variables de Supabase se leen cuando se arma el sitio. Si se cambian, hay que hacer un nuevo deploy para que apliquen.
 
-`EXPO_PUBLIC_URL_PUBLICA` no hace falta en Cloudflare: sin ella, los links de invitación usan la dirección desde la que se abre el sitio. Solo sirve para que los links apunten al sitio publicado cuando probás en tu computadora (en el `.env` local: `EXPO_PUBLIC_URL_PUBLICA=https://wemi.dcamarasa.workers.dev`).
+`EXPO_PUBLIC_URL_PUBLICA` no hace falta en Cloudflare: sin ella, los links de invitación usan la dirección desde la que se abre el sitio. Solo sirve para que los links apunten al sitio publicado cuando probás en tu computadora (en el `.env` local: `EXPO_PUBLIC_URL_PUBLICA=https://wemi.piloto-vivo.workers.dev`).
 
 ## Cambios en la base de datos
 En un proyecto que ya tiene datos **no** se usa `esquema_completo.sql`: se corren, en orden, los scripts numerados de `fase1/` que falten (hoy llegan hasta el `21`). El script siguiente sería el `22`. Los scripts `08` y `10` cargan eventos de prueba y son opcionales (muchas de sus fechas ya pasaron y esos eventos no se muestran).

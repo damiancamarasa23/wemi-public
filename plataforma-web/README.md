@@ -10,7 +10,7 @@ Node 22.13 o superior (o 24.3+).
 2. Completá en `.env`:
    - `EXPO_PUBLIC_SUPABASE_URL` con la URL de tu proyecto Supabase.
    - `EXPO_PUBLIC_SUPABASE_KEY` con la clave **pública** (anon o publishable). Nunca la secreta (service_role).
-   - (Opcional) `EXPO_PUBLIC_URL_PUBLICA` con la dirección del sitio publicado (por ejemplo `https://wemi.dcamarasa.workers.dev`). Si está, los links de invitación siempre apuntan ahí, también cuando probás en localhost.
+   - (Opcional) `EXPO_PUBLIC_URL_PUBLICA` con la dirección del sitio publicado (por ejemplo `https://wemi.piloto-vivo.workers.dev`). Si está, los links de invitación siempre apuntan ahí, también cuando probás en localhost.
    - Proyecto nuevo y vacío de Supabase: en lugar de correr los scripts uno por uno, se usa `esquema_completo.sql` (una sola vez).
 3. `npm install`
 
