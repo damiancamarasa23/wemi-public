@@ -1,0 +1,17 @@
+export const C = {
+  ink: '#1F1B16',
+  muted: '#5C534A',
+  bg: '#FBF7F2',
+  acc: '#B4472B',
+  soft: '#F7E3DC',
+  accTxt: '#8A3320',
+  border: '#8F8377',
+  line: '#D9CFC4',
+  ok: '#1E6B52',
+  okSoft: '#E3F2EC',
+  white: '#FFFFFF',
+  disabledBg: '#EBD9D2',
+  disabledTxt: '#7A4A3B',
+  err: '#B3261E',
+  errSoft: '#FBE9E7',
+};

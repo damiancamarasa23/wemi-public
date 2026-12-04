@@ -1,0 +1,9 @@
+# Claves y configuración local: NUNCA se suben
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.expo/
+.DS_Store
+*.zip
