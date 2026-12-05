@@ -1,9 +1,9 @@
 -- ============================================================
--- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 27 ya aplicados)
+-- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 28 ya aplicados)
 --
 -- SOLO PARA UN PROYECTO NUEVO Y VACÍO DE SUPABASE (por ejemplo, el de producción).
 --   * Pegarlo entero en el SQL Editor y ejecutarlo UNA vez. No es re-ejecutable.
---   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 27).
+--   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 28).
 --   * Incluye: tablas, funciones, permisos, seguridad por filas, catálogo de intereses y preguntas, y el espacio
 --     privado de fotos. No incluye eventos de prueba (08 y 10), que son opcionales.
 --   * Después: Authentication > Providers > Phone: activar, y apagar "Enable phone confirmations".
@@ -1352,13 +1352,13 @@ INSERT INTO public.preguntas VALUES ('restricciones', 3, 'texto', NULL, true) ON
 INSERT INTO public.preguntas VALUES ('social_sociable', 3, 'escala', NULL, true) ON CONFLICT DO NOTHING;
 INSERT INTO public.preguntas VALUES ('social_desconocidos', 3, 'escala', NULL, true) ON CONFLICT DO NOTHING;
 INSERT INTO public.preguntas VALUES ('social_tamano_grupo', 3, 'varias', '["2_3", "4_5", "6_8", "9_12", "mas_12"]', true) ON CONFLICT DO NOTHING;
-INSERT INTO public.preguntas VALUES ('logistica_encuentros_mes', 3, 'una_opcion', '["1", "2", "3_4", "mas_4"]', true) ON CONFLICT DO NOTHING;
 INSERT INTO public.preguntas VALUES ('logistica_rutina', 3, 'una_opcion', '["fijo", "variable"]', true) ON CONFLICT DO NOTHING;
 INSERT INTO public.preguntas VALUES ('disponibilidad', 3, 'matriz', '{"dias": ["semana", "fin_de_semana"], "franjas": ["manana", "tarde", "noche"]}', true) ON CONFLICT DO NOTHING;
 INSERT INTO public.preguntas VALUES ('social_conocer_gente', 3, 'escala', NULL, false) ON CONFLICT DO NOTHING;
 INSERT INTO public.preguntas VALUES ('social_proponer', 3, 'escala', NULL, false) ON CONFLICT DO NOTHING;
 INSERT INTO public.preguntas VALUES ('plan_extra', 2, 'texto', NULL, true) ON CONFLICT DO NOTHING;
 INSERT INTO public.preguntas VALUES ('social_tipo_encuentro', 3, 'varias', '["foco_comun", "conversacion_libre"]', true) ON CONFLICT DO NOTHING;
+INSERT INTO public.preguntas VALUES ('logistica_encuentros_mes', 3, 'varias', '["1", "2", "3_4", "mas_4"]', true) ON CONFLICT DO NOTHING;
 
 
 -- ---------- Fotos de perfil (Supabase Storage, espacio privado) ----------

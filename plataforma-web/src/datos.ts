@@ -96,7 +96,7 @@ export function leerEncuentro(v: unknown): string[] {
 /* ---------- Logística y recurrencia ---------- */
 export const LOGISTICA = {
   mes: {
-    pregunta: 'logistica_encuentros_mes', texto: '¿Cuántos encuentros al mes sería lo ideal para vos?',
+    pregunta: 'logistica_encuentros_mes', texto: '¿Cuántos encuentros al mes sería lo ideal para vos?', ayuda: 'Marcá todos los que apliquen.',
     opciones: [{ clave: '1', texto: '1' }, { clave: '2', texto: '2' }, { clave: '3_4', texto: '3-4' }, { clave: 'mas_4', texto: 'Más de 4' }],
   },
   rutina: {
@@ -121,3 +121,9 @@ export const COSAS_A_SABER: { clave: string; texto: string }[] = [
 export const TEXTO_AMBIENTE: Record<string, string> = Object.fromEntries(
   AMBIENTE.flatMap((q) => q.opciones.map((o) => [o.clave, o.texto])),
 );
+
+/** Lee una respuesta de "marcar varias". Antes algunas se elegían de a una (un texto suelto); se sigue entendiendo. */
+export function leerVarias(v: unknown): string[] {
+  if (Array.isArray(v)) return v.filter((x): x is string => typeof x === 'string');
+  return typeof v === 'string' ? [v] : [];
+}

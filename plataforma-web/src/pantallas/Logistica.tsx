@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { supabase } from '../supabase';
 import { usePerfilGuardado } from '../perfil';
-import { LOGISTICA as Q } from '../datos';
+import { LOGISTICA as Q, leerVarias } from '../datos';
 import { Celda, Disponibilidad, Opciones } from '../preguntas';
 import { Aviso, Pantalla, PieRegistro, Progreso, Titulo, textoError } from '../ui';
 
@@ -15,7 +15,7 @@ export default function Logistica({ onListo, onSalir, onVolver }: { onListo: () 
   useEffect(() => {
     if (!guardado) return;
     const r = guardado.respuestas;
-    if (typeof r[Q.mes.pregunta] === 'string') setMes([r[Q.mes.pregunta] as string]);
+    setMes(leerVarias(r[Q.mes.pregunta]));
     if (typeof r[Q.rutina.pregunta] === 'string') setRutina([r[Q.rutina.pregunta] as string]);
     if (Array.isArray(r[Q.disponibilidad.pregunta])) setDisp(r[Q.disponibilidad.pregunta] as Celda[]);
   }, [guardado]);
@@ -25,7 +25,7 @@ export default function Logistica({ onListo, onSalir, onVolver }: { onListo: () 
     setError(null);
     setCargando(true);
     const p_respuestas = [
-      { pregunta: Q.mes.pregunta, valor: mes[0] ?? null },
+      { pregunta: Q.mes.pregunta, valor: mes.length > 0 ? mes : null },
       { pregunta: Q.rutina.pregunta, valor: rutina[0] ?? null },
       { pregunta: Q.disponibilidad.pregunta, valor: disp.length > 0 ? disp : null },
     ];
@@ -40,7 +40,7 @@ export default function Logistica({ onListo, onSalir, onVolver }: { onListo: () 
       <Progreso n={6} />
       <Titulo>Logística y recurrencia</Titulo>
       <View style={{ gap: 28 }}>
-        <Opciones texto={Q.mes.texto} opciones={Q.mes.opciones} multiple={false} valor={mes} onChange={setMes} />
+        <Opciones texto={Q.mes.texto} ayuda={Q.mes.ayuda} opciones={Q.mes.opciones} multiple compacta valor={mes} onChange={setMes} />
         <Opciones texto={Q.rutina.texto} opciones={Q.rutina.opciones} multiple={false} valor={rutina} onChange={setRutina} />
         <Disponibilidad texto={Q.disponibilidad.texto} ayuda={Q.disponibilidad.ayuda} dias={Q.disponibilidad.dias} franjas={Q.disponibilidad.franjas} valor={disp} onChange={setDisp} />
       </View>

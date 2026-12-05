@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { supabase } from '../supabase';
 import { ElegirMotivos } from '../motivos';
-import { AMBIENTE, ESTILO_SOCIAL as ES, LOGISTICA as LG, MOTIVACIONES, leerEncuentro } from '../datos';
+import { AMBIENTE, ESTILO_SOCIAL as ES, LOGISTICA as LG, MOTIVACIONES, leerEncuentro, leerVarias } from '../datos';
 import { Celda, Disponibilidad, Escala, Opciones } from '../preguntas';
 import { C, FUENTE } from '../theme';
 import { Icono } from '../iconos';
@@ -125,7 +125,7 @@ export default function MisIntereses() {
       id: 'logistica', titulo: 'Logística y recurrencia',
       resumen: (
         <View style={{ gap: 8 }}>
-          <Dato etiqueta="Encuentros al mes" valor={unico(r[LG.mes.pregunta])[0] ? textoDe(LG.mes.opciones, unico(r[LG.mes.pregunta])[0]) : null} />
+          <Dato etiqueta="Encuentros al mes" valor={leerVarias(r[LG.mes.pregunta]).length > 0 ? leerVarias(r[LG.mes.pregunta]).map((c) => textoDe(LG.mes.opciones, c)).join(', ') : null} />
           <Dato etiqueta="Rutina" valor={unico(r[LG.rutina.pregunta])[0] ? textoDe(LG.rutina.opciones, unico(r[LG.rutina.pregunta])[0]) : null} />
           {LG.disponibilidad.dias.map((d) => {
             const fr = celdas(r[LG.disponibilidad.pregunta]).filter((c) => c.dia === d.clave).map((c) => textoDe(LG.disponibilidad.franjas, c.franja));
@@ -341,18 +341,18 @@ function EditorSocial({ respuestas, onGuardado, onCancelar }: { respuestas: Reco
 }
 
 function EditorLogistica({ respuestas, onGuardado, onCancelar }: { respuestas: Record<string, unknown>; onGuardado: () => void; onCancelar: () => void }) {
-  const [mes, setMes] = useState<string[]>(unico(respuestas[LG.mes.pregunta]));
+  const [mes, setMes] = useState<string[]>(leerVarias(respuestas[LG.mes.pregunta]));
   const [rutina, setRutina] = useState<string[]>(unico(respuestas[LG.rutina.pregunta]));
   const [disp, setDisp] = useState<Celda[]>(celdas(respuestas[LG.disponibilidad.pregunta]));
   const { guardando, error, guardar } = usarGuardado(onGuardado);
   return (
     <View style={{ gap: 24 }}>
-      <Opciones texto={LG.mes.texto} opciones={LG.mes.opciones} multiple={false} valor={mes} onChange={setMes} />
+      <Opciones texto={LG.mes.texto} ayuda={LG.mes.ayuda} opciones={LG.mes.opciones} multiple compacta valor={mes} onChange={setMes} />
       <Opciones texto={LG.rutina.texto} opciones={LG.rutina.opciones} multiple={false} valor={rutina} onChange={setRutina} />
       <Disponibilidad texto={LG.disponibilidad.texto} ayuda={LG.disponibilidad.ayuda} dias={LG.disponibilidad.dias} franjas={LG.disponibilidad.franjas} valor={disp} onChange={setDisp} />
       <Acciones guardando={guardando} error={error} onCancelar={onCancelar}
         onGuardar={() => guardar(() => supabase.rpc('guardar_respuestas', { p_respuestas: [
-          { pregunta: LG.mes.pregunta, valor: mes[0] ?? null },
+          { pregunta: LG.mes.pregunta, valor: mes.length > 0 ? mes : null },
           { pregunta: LG.rutina.pregunta, valor: rutina[0] ?? null },
           { pregunta: LG.disponibilidad.pregunta, valor: disp.length > 0 ? disp : null },
         ] }))} />
