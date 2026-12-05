@@ -123,9 +123,6 @@ export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onC
   const [motivo, setMotivo] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [verTodo, setVerTodo] = useState(false);
-  const [comprobando, setComprobando] = useState(false);
-  /** Aviso previo a sumarse: aparece cuando quien organiza todavía no está en mi círculo. `nombre` es null si no se pudo averiguar. */
-  const [avisoOrg, setAvisoOrg] = useState<{ nombre: string | null } | null>(null);
   const donde = [ev.lugar, ev.barrio].filter(Boolean).join(' · ');
   const completo = ev.aforo !== null && ev.anotados >= ev.aforo;
   const ambienteTxt = ev.ambiente ? AMBIENTE.flatMap((q) => (ev.ambiente?.[q.pregunta] ?? []).map((k) => TEXTO_AMBIENTE[k])).filter(Boolean) : [];
@@ -133,15 +130,6 @@ export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onC
   const ambienteOculto = ambienteTxt.length - ambienteVista.length;
   const cosas = COSAS_A_SABER.filter((c) => ev.cosas_a_saber?.includes(c.clave));
   const categorias = ev.intereses.length === 0 ? (ev.categorias ?? []) : [];
-  async function intentarSumarse() {
-    setComprobando(true);
-    const { data, error: e } = await supabase.rpc('organizador_del_evento', { p_evento: ev.id });
-    setComprobando(false);
-    const org = ((data ?? []) as { nombre: string; en_mi_circulo: boolean; es_mio: boolean }[])[0];
-    if (e) return setAvisoOrg({ nombre: null });
-    if (org && !org.es_mio) return setAvisoOrg({ nombre: org.nombre });
-    onResponder('me_anoto');
-  }
   const sociales = !cancelado && circulo.length > 0;
   return (
     <View style={[{ width: ancho, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 20, gap: 16, justifyContent: 'space-between', opacity: cancelado ? 0.85 : 1 }, SOMBRA]}>
@@ -217,19 +205,7 @@ export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onC
       </View>
 
       <View style={{ gap: 10, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 16 }}>
-        {avisoOrg ? (
-          <View style={{ gap: 10 }}>
-            <Text style={{ fontSize: 16, fontWeight: '700', color: C.ink }}>Antes de sumarte</Text>
-            <Text style={{ fontSize: 15, lineHeight: 22, color: C.muted }}>
-              Al sumarte, {avisoOrg.nombre ?? 'quien organiza este evento'}{avisoOrg.nombre ? ', quien organiza este evento,' : ''} va a poder ver que vas a participar: tu nombre, tu apellido y tu celular, para pedirte tu opinión por WhatsApp cuando termine.
-            </Text>
-            <Text style={{ fontSize: 15, lineHeight: 22, color: C.muted }}>
-              Si después contás que fuiste, las demás personas que fueron también van a ver tu nombre y tu celular, para invitarte a conectar.
-            </Text>
-            <Boton texto="Sí, sumarme" compacto cargando={ocupado} onPress={() => { setAvisoOrg(null); onResponder('me_anoto'); }} />
-            <Boton texto="Volver" secundario compacto onPress={() => setAvisoOrg(null)} />
-          </View>
-        ) : ev.es_mio && finalizado ? (
+        {ev.es_mio && finalizado ? (
           <Boton texto="Obtener feedback" compacto onPress={onFeedback} />
         ) : ev.es_mio && !cancelado && finalizando ? (
           <View style={{ gap: 10 }}>
@@ -271,9 +247,14 @@ export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onC
         ) : anotado ? (
           <Boton texto="Ya no voy" contorno compacto cargando={ocupado} onPress={() => onResponder('pendiente')} />
         ) : (
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1 }}><Boton texto={completo ? 'Completo' : 'Me sumo'} compacto habilitado={!completo} cargando={ocupado || comprobando} onPress={intentarSumarse} /></View>
-            <View style={{ flex: 1 }}><Boton texto="No me va" contorno compacto habilitado={!ocupado} onPress={() => onResponder('no_me_interesa')} /></View>
+          <View style={{ gap: 10 }}>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}><Boton texto={completo ? 'Completo' : 'Me sumo'} compacto habilitado={!completo} cargando={ocupado} onPress={() => onResponder('me_anoto')} /></View>
+              <View style={{ flex: 1 }}><Boton texto="No me sumo" contorno compacto habilitado={!ocupado} onPress={() => onResponder('no_me_interesa')} /></View>
+            </View>
+            <Text style={{ fontSize: 13, lineHeight: 19, color: C.muted }}>
+              Al sumarte, quien organiza el evento va a ver tu nombre, apellido y celular, para pedirte tu opinión por WhatsApp cuando termine. Si después contás que fuiste, las demás personas que fueron también van a ver tu nombre y celular, para invitarte a conectar.
+            </Text>
           </View>
         )}
       </View>

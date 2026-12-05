@@ -70,6 +70,7 @@ export default function Home({ onSalir, onCompletarPerfil, eventoDestacado }: { 
   const [pendientes, setPendientes] = useState<Pendiente[]>([]);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [errorInv, setErrorInv] = useState<string | null>(null);
+  const [nuevoAmigo, setNuevoAmigo] = useState<string | null>(null);
   const [versionCirculo, setVersionCirculo] = useState(0);
   const [versionCrear, setVersionCrear] = useState(0);
   const [editandoId, setEditandoId] = useState<string | null>(null);
@@ -85,11 +86,15 @@ export default function Home({ onSalir, onCompletarPerfil, eventoDestacado }: { 
   useEffect(() => { cargarPendientes(); }, [cargarPendientes]);
 
   async function responderInvitacion(id: string, acepta: boolean) {
-    setOcupado(id); setErrorInv(null);
+    setOcupado(id); setErrorInv(null); setNuevoAmigo(null);
+    const quien = pendientes.find((p) => p.vinculo_id === id);
     const { error } = await supabase.rpc('responder_invitacion', { p_vinculo: id, p_acepta: acepta });
     setOcupado(null);
     if (error) setErrorInv(textoError(error));
-    else setVersionCirculo((v) => v + 1);
+    else {
+      setVersionCirculo((v) => v + 1);
+      if (acepta && quien) setNuevoAmigo(`${quien.nombre} ${quien.apellido}`.trim());
+    }
     await cargarPendientes();
   }
   const banner = (seccion === 'inicio' || seccion === 'circulo') ? (
@@ -101,6 +106,7 @@ export default function Home({ onSalir, onCompletarPerfil, eventoDestacado }: { 
           <View style={{ maxWidth: 300 }}><Boton texto="Completar mi perfil" onPress={onCompletarPerfil} /></View>
         </View>
       ) : null}
+      {nuevoAmigo ? <Aviso tipo="ok" texto={`Ahora ${nuevoAmigo} y vos son amigos.`} /> : null}
       <BannerInvitaciones lista={pendientes} ocupado={ocupado} error={errorInv} onResponder={responderInvitacion} />
     </View>
   ) : null;
