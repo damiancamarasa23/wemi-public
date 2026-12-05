@@ -6,7 +6,7 @@ import { AMBIENTE, ESTILO_SOCIAL as ES, LOGISTICA as LG, MOTIVACIONES } from '..
 import { Celda, Disponibilidad, Escala, Opciones } from '../preguntas';
 import { C, FUENTE } from '../theme';
 import { Icono } from '../iconos';
-import { Aviso, Boton, Cargando, Subtitulo, textoError, useAncho } from '../ui';
+import { Aviso, Boton, Cargando, CampoTexto, Subtitulo, textoError, useAncho } from '../ui';
 
 type Nivel = 'habitual' | 'interesa' | 'no_interesa';
 type Interes = { clave: string; nombre: string; grupo: string; orden: number };
@@ -89,9 +89,15 @@ export default function MisIntereses() {
               </View>
             );
           })}
+          {typeof r.plan_extra === 'string' && r.plan_extra ? (
+            <View style={{ gap: 6 }}>
+              <Text style={t.sub}>Otro plan que te gustaría hacer en grupo</Text>
+              <Text style={t.cuerpo}>{r.plan_extra}</Text>
+            </View>
+          ) : null}
         </View>
       ),
-      editor: (fin, cancelar) => <EditorIntereses catalogo={catalogo} inicial={perfil.intereses} onGuardado={fin} onCancelar={cancelar} />,
+      editor: (fin, cancelar) => <EditorIntereses catalogo={catalogo} inicial={perfil.intereses} otroInicial={typeof r.plan_extra === 'string' ? r.plan_extra : ''} onGuardado={fin} onCancelar={cancelar} />,
     },
     {
       id: 'ambiente', titulo: 'Ambiente que te gusta',
@@ -227,13 +233,14 @@ function EditorMotivacion({ inicial, onGuardado, onCancelar }: { inicial: string
 }
 
 
-function EditorIntereses({ catalogo, inicial, onGuardado, onCancelar }: { catalogo: Interes[]; inicial: Perfil['intereses']; onGuardado: () => void; onCancelar: () => void }) {
+function EditorIntereses({ catalogo, inicial, otroInicial, onGuardado, onCancelar }: { catalogo: Interes[]; inicial: Perfil['intereses']; otroInicial: string; onGuardado: () => void; onCancelar: () => void }) {
   const grande = useAncho();
   const [niveles, setNiveles] = useState<Record<string, Nivel>>(() => {
     const o: Record<string, Nivel> = {};
     inicial.forEach((i) => { if (i.nivel) o[i.interes] = i.nivel; });
     return o;
   });
+  const [otroPlan, setOtroPlan] = useState(otroInicial);
   const { guardando, error, guardar } = usarGuardado(onGuardado);
   const faltan = catalogo.filter((c) => !niveles[c.clave]).length;
   return (
@@ -257,8 +264,23 @@ function EditorIntereses({ catalogo, inicial, onGuardado, onCancelar }: { catalo
           </View>
         ))}
       </View>
+      <CampoTexto
+        etiqueta="¿Hay algún otro plan simple que te gustaría hacer en grupo y no está en la lista?"
+        ayuda="Es opcional."
+        multilinea
+        maxLength={300}
+        value={otroPlan}
+        onChangeText={setOtroPlan}
+      />
       {faltan > 0 ? <Text style={{ fontSize: 15, color: C.muted }}>Faltan {faltan} por contestar.</Text> : null}
-      <Acciones guardando={guardando} habilitado={catalogo.length > 0 && faltan === 0} error={error} onCancelar={onCancelar} onGuardar={() => guardar(() => supabase.rpc('guardar_intereses', { p_niveles: niveles }))} />
+      <Acciones guardando={guardando} habilitado={catalogo.length > 0 && faltan === 0} error={error} onCancelar={onCancelar}
+        onGuardar={() => guardar(async () => {
+          const r1 = await supabase.rpc('guardar_intereses', { p_niveles: niveles });
+          if (r1.error) return r1;
+          const nuevo = otroPlan.trim();
+          if (nuevo === otroInicial.trim()) return r1;   // no cambió: no hace falta guardar otra vez
+          return supabase.rpc('guardar_respuestas', { p_respuestas: [{ pregunta: 'plan_extra', valor: nuevo || null }] });
+        })} />
     </View>
   );
 }

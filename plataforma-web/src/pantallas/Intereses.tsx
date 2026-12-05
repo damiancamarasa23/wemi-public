@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { supabase } from '../supabase';
 import { ORDEN_GRUPOS } from '../datos';
 import { C } from '../theme';
-import { Aviso, Boton, Cargando, Pantalla, useAncho, Progreso, Subtitulo, Titulo, textoError } from '../ui';
+import { Aviso, Boton, Cargando, CampoTexto, Pantalla, useAncho, Progreso, Subtitulo, Titulo, textoError } from '../ui';
 
 export type Interes = { clave: string; nombre: string; grupo: string; orden: number };
 export type Nivel = 'habitual' | 'interesa' | 'no_interesa';
@@ -17,6 +17,7 @@ const OPCIONES: { clave: Nivel; texto: string }[] = [
 export default function Intereses({ onListo, onSalir }: { onListo: () => void; onSalir: () => void }) {
   const [catalogo, setCatalogo] = useState<Interes[]>([]);
   const [niveles, setNiveles] = useState<Record<string, Nivel>>({});
+  const [otroPlan, setOtroPlan] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
@@ -43,8 +44,12 @@ export default function Intereses({ onListo, onSalir }: { onListo: () => void; o
     setError(null);
     setGuardando(true);
     const { error: e } = await supabase.rpc('guardar_intereses', { p_niveles: niveles });
+    if (e) { setGuardando(false); return setError(textoError(e)); }
+    if (otroPlan.trim()) {
+      const { error: e2 } = await supabase.rpc('guardar_respuestas', { p_respuestas: [{ pregunta: 'plan_extra', valor: otroPlan.trim() }] });
+      if (e2) { setGuardando(false); return setError(textoError(e2)); }
+    }
     setGuardando(false);
-    if (e) return setError(textoError(e));
     onListo();
   }
 
@@ -89,6 +94,14 @@ export default function Intereses({ onListo, onSalir }: { onListo: () => void; o
           </View>
         ))}
       </View>
+      <CampoTexto
+        etiqueta="¿Hay algún otro plan simple que te gustaría hacer en grupo y no está en la lista?"
+        ayuda="Es opcional."
+        multilinea
+        maxLength={300}
+        value={otroPlan}
+        onChangeText={setOtroPlan}
+      />
     </Pantalla>
   );
 }
