@@ -219,7 +219,7 @@ function EditorMotivacion({ inicial, onGuardado, onCancelar }: { inicial: string
   const { guardando, error, guardar } = usarGuardado(onGuardado);
   return (
     <View style={{ gap: 10 }}>
-      <Text style={{ fontSize: 15, color: C.muted }}>Seleccioná qué te interesa a la hora de sumarte a Wemi. Podés elegir más de una.</Text>
+      <Text style={{ fontSize: 15, color: C.muted }}>Seleccioná qué te motiva a ser parte de Wemi. Podés elegir más de una.</Text>
       <ElegirMotivos elegidos={elegidos} onChange={setElegidos} compacto />
       <Acciones guardando={guardando} habilitado={elegidos.length > 0} error={error} onCancelar={onCancelar} onGuardar={() => guardar(() => supabase.rpc('guardar_motivacion', { p_orden: elegidos }))} />
     </View>
