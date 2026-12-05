@@ -46,7 +46,7 @@ export default function EstiloSocial({ onListo, onSalir, onVolver }: { onListo: 
       <View style={{ gap: 28 }}>
         <Escala texto={Q.sociable.texto} izq={Q.sociable.izq} der={Q.sociable.der} valor={sociable} onChange={setSociable} />
         <Escala texto={Q.desconocidos.texto} izq={Q.desconocidos.izq} der={Q.desconocidos.der} valor={desconocidos} onChange={setDesconocidos} />
-        <Opciones texto={Q.grupo.texto} ayuda={Q.grupo.ayuda} opciones={Q.grupo.opciones} multiple valor={grupo} onChange={setGrupo} />
+        <Opciones texto={Q.grupo.texto} ayuda={Q.grupo.ayuda} opciones={Q.grupo.opciones} multiple compacta valor={grupo} onChange={setGrupo} />
         <Opciones texto={Q.encuentro.texto} opciones={Q.encuentro.opciones} multiple={false} valor={encuentro} onChange={setEncuentro} />
       </View>
       {error ? <Aviso texto={error} /> : null}

@@ -46,8 +46,10 @@ export function Escala({ texto, izq, der, valor, onChange }: { texto: string; iz
 }
 
 /** Lista de opciones: de a una (círculo) o varias (tilde). Tocar de nuevo una elegida la quita. */
-export function Opciones({ texto, ayuda, opciones, multiple, valor, onChange }: {
+export function Opciones({ texto, ayuda, opciones, multiple, valor, onChange, compacta = false }: {
   texto: string; ayuda?: string; opciones: Opcion[]; multiple: boolean; valor: string[]; onChange: (v: string[]) => void;
+  /** Opciones cortas (por ejemplo "2-3"): botones angostos que se reparten en una sola fila si hay lugar. */
+  compacta?: boolean;
 }) {
   const grande = useAncho();
   function tocar(clave: string) {
@@ -58,9 +60,24 @@ export function Opciones({ texto, ayuda, opciones, multiple, valor, onChange }: 
   return (
     <View style={{ gap: 10 }}>
       <Enunciado texto={texto} ayuda={ayuda} />
-      <View accessibilityRole={multiple ? undefined : 'radiogroup'} style={{ gap: 8, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+      <View accessibilityRole={multiple ? undefined : 'radiogroup'} style={{ gap: 8, flexDirection: 'row', flexWrap: 'wrap', justifyContent: compacta ? 'flex-start' : 'space-between' }}>
         {opciones.map((o) => {
           const on = valor.includes(o.clave);
+          if (compacta) {
+            return (
+              <Pressable
+                key={o.clave}
+                onPress={() => tocar(o.clave)}
+                accessibilityRole={multiple ? 'checkbox' : 'radio'}
+                accessibilityLabel={o.texto}
+                accessibilityState={{ checked: on }}
+                style={{ flexGrow: 1, flexBasis: 0, minWidth: 88, minHeight: 52, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: on ? C.soft : C.white, borderWidth: on ? 2 : 1.5, borderColor: on ? C.acc : C.border }}
+              >
+                {on ? <Icono nombre="check" tam={16} color={C.accTxt} grosor={3} /> : null}
+                <Text style={{ fontSize: 17, lineHeight: 22, textAlign: 'center', color: on ? C.accTxt : C.ink, fontWeight: on ? '700' : '500' }}>{o.texto}</Text>
+              </Pressable>
+            );
+          }
           return (
             <Pressable
               key={o.clave}
