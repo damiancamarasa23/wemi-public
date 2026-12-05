@@ -1,9 +1,9 @@
 -- ============================================================
--- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 30 ya aplicados)
+-- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 31 ya aplicados)
 --
 -- SOLO PARA UN PROYECTO NUEVO Y VACÍO DE SUPABASE (por ejemplo, el de producción).
 --   * Pegarlo entero en el SQL Editor y ejecutarlo UNA vez. No es re-ejecutable.
---   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 30).
+--   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 31).
 --   * Incluye: tablas, funciones, permisos, seguridad por filas, catálogo de intereses y preguntas, y el espacio
 --     privado de fotos. No incluye eventos de prueba (08 y 10), que son opcionales.
 --   * Después: Authentication > Providers > Phone: activar, y apagar "Enable phone confirmations".
@@ -559,16 +559,16 @@ begin
      where er.usuario_id = v_uid
      order by er.evento_id, er.guardado_en desc, er.id desc
   ),
-  inv as (   -- eventos a los que me invitaron por link
+  inv as (
     select ei.evento_id from public.evento_invitaciones ei where ei.usuario_id = v_uid
   ),
-  candidatos as (   -- los únicos eventos que pueden terminar en la lista (el detalle se calcula solo para ellos)
+  candidatos as (
     select r.evento_id from resp r where r.respuesta = 'me_anoto'
     union select inv.evento_id from inv
     union select ei.evento_id from public.evento_intereses ei
            join public.eventos ev on ev.id = ei.evento_id
           where ei.interes in (select interes from mios)
-            and ev.creado_por is null          -- los eventos de una persona se ven solo con invitación
+            and ev.creado_por is null
   ),
   base as (
     select e.*,
@@ -581,12 +581,11 @@ begin
            coalesce((select array_agg(i.nombre order by i.orden)
                        from public.evento_intereses ei
                        join public.intereses i on i.clave = ei.interes
-                      where ei.evento_id = e.id), '{}'::text[]) as cats,
-           0 as n_anotados
+                      where ei.evento_id = e.id), '{}'::text[]) as cats
       from public.eventos e
       join candidatos cand on cand.evento_id = e.id
       left join resp r on r.evento_id = e.id
-     where e.activo
+     where e.activo and e.finalizado_en is null
        and (e.pais = v_pais or exists (select 1 from inv where inv.evento_id = e.id))
        and (e.fecha_inicio is null and e.fecha_fin is null
             or coalesce(e.fecha_fin, e.fecha_inicio)::date >= (now() at time zone 'America/Argentina/Buenos_Aires')::date
@@ -603,21 +602,48 @@ begin
            where t.respuesta = 'me_anoto') as anotados,
          b.aforo, b.ambiente, b.cosas_a_saber, b.cats, (b.creado_por = v_uid) as es_mio, b.fue_invitado,
          (b.cancelado_en is not null) as cancelado, b.cancelado_motivo,
-         (b.finalizado_en is not null) as finalizado
+         false as finalizado
     from base b
-   where (b.finalizado_en is not null and b.creado_por = v_uid)   -- un evento finalizado lo ve solo quien lo organizó
-      or (b.finalizado_en is null and (
-           (b.cancelado_en is null
-            and (b.resp_actual = 'me_anoto' or (b.resp_actual = 'pendiente' and (cardinality(b.coincide) > 0 or b.fue_invitado))))
-        or (b.cancelado_en is not null
-            and (b.resp_actual = 'me_anoto' or (b.resp_actual = 'pendiente' and b.fue_invitado)))))
+   where (b.cancelado_en is null
+          and (b.resp_actual = 'me_anoto' or (b.resp_actual = 'pendiente' and (cardinality(b.coincide) > 0 or b.fue_invitado))))
+      or (b.cancelado_en is not null
+          and (b.resp_actual = 'me_anoto' or (b.resp_actual = 'pendiente' and b.fue_invitado)))
    order by (b.cancelado_en is not null) asc,
-            (b.finalizado_en is not null) asc,
             (b.resp_actual = 'me_anoto') desc,
             b.fue_invitado desc,
             b.fecha_inicio asc nulls last,
             cardinality(b.coincide) desc,
             b.titulo;
+end $$;
+
+CREATE FUNCTION public.mis_eventos_pasados() RETURNS TABLE(id uuid, titulo text, descripcion text, fecha_inicio timestamp without time zone, fecha_fin timestamp without time zone, con_hora boolean, lugar text, direccion text, barrio text, url text, organizador text, es_mio boolean, cancelado boolean, cancelado_motivo text, finalizado boolean, anotados integer, mi_puntaje smallint)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+declare v_uid uuid := auth.uid(); v_hoy date := (now() at time zone 'America/Argentina/Buenos_Aires')::date;
+begin
+  if v_uid is null then raise exception 'No autenticado'; end if;
+  return query
+  with resp as (
+    select distinct on (er.evento_id) er.evento_id, er.respuesta
+      from public.evento_respuestas er
+     where er.usuario_id = v_uid
+     order by er.evento_id, er.guardado_en desc, er.id desc
+  )
+  select e.id, e.titulo, e.descripcion, e.fecha_inicio, e.fecha_fin, e.con_hora, e.lugar, e.direccion, e.barrio, e.url,
+         o.nombre, (e.creado_por = v_uid), (e.cancelado_en is not null), e.cancelado_motivo, (e.finalizado_en is not null),
+         (select count(*)::int from public.usuarios u where public.esta_anotada(e.id, u.id)),
+         f.puntaje
+    from public.eventos e
+    join resp r on r.evento_id = e.id
+    left join public.usuarios o on o.id = e.creado_por
+    left join public.evento_feedback f on f.evento_id = e.id and f.usuario_id = v_uid
+   where e.activo
+     and (e.finalizado_en is not null or coalesce(e.fecha_fin, e.fecha_inicio)::date < v_hoy)
+     and (r.respuesta = 'me_anoto' or (e.creado_por = v_uid and r.respuesta <> 'no_me_interesa'))
+     and coalesce(f.asistio, true)
+   order by coalesce(e.fecha_fin, e.fecha_inicio) desc nulls last, e.titulo
+   limit 100;
 end $$;
 
 CREATE FUNCTION public.nombre_de_quien_invita(p_codigo text) RETURNS text
@@ -1432,6 +1458,7 @@ revoke all on function public.invitaciones_pendientes() from public, anon, authe
 revoke all on function public.marcar_registro_simplificado() from public, anon, authenticated;
 revoke all on function public.mi_circulo() from public, anon, authenticated;
 revoke all on function public.mis_eventos() from public, anon, authenticated;
+revoke all on function public.mis_eventos_pasados() from public, anon, authenticated;
 revoke all on function public.nombre_de_quien_invita(p_codigo text) from public, anon, authenticated;
 revoke all on function public.obtener_codigo_invitacion() from public, anon, authenticated;
 revoke all on function public.organizador_del_evento(p_evento uuid) from public, anon, authenticated;
@@ -1466,6 +1493,7 @@ grant execute on function public.invitaciones_pendientes() to authenticated;
 grant execute on function public.marcar_registro_simplificado() to authenticated;
 grant execute on function public.mi_circulo() to authenticated;
 grant execute on function public.mis_eventos() to authenticated;
+grant execute on function public.mis_eventos_pasados() to authenticated;
 grant execute on function public.nombre_de_quien_invita(p_codigo text) to anon, authenticated;
 grant execute on function public.obtener_codigo_invitacion() to authenticated;
 grant execute on function public.organizador_del_evento(p_evento uuid) to authenticated;

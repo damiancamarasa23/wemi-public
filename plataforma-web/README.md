@@ -29,5 +29,5 @@ Usa el mismo Supabase que la app de celular (archivos SQL ya corridos, incluidos
 
 ## Pruebas automáticas de la base de datos
 Están en la carpeta `fase1/pruebas` (junto a los SQL). Necesitan PostgreSQL 16 local; no tocan tu Supabase.
-- `./pruebas/correr_pruebas.sh` arma una base temporal desde `esquema_completo.sql` y corre los 13 archivos de prueba (registro, eventos, invitaciones, círculo, permisos, organizador, motivos, catálogo de intereses, plan extra, logística y feedback). Con un script nuevo todavía sin sumar al esquema: `./pruebas/correr_pruebas.sh ../31_nuevo.sql`.
+- `./pruebas/correr_pruebas.sh` arma una base temporal desde `esquema_completo.sql` y corre los 14 archivos de prueba (registro, eventos, invitaciones, círculo, permisos, organizador, motivos, catálogo de intereses, plan extra, logística, feedback y eventos pasados). Con un script nuevo todavía sin sumar al esquema: `./pruebas/correr_pruebas.sh ../32_nuevo.sql`.
 - `./generar_esquema_completo.sh BASE ULTIMO_SCRIPT` regenera `esquema_completo.sql` desde una base que tiene todos los scripts aplicados.

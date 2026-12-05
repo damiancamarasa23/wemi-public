@@ -24,7 +24,7 @@ begin
   perform pg_temp.como(A);
   perform public.finalizar_evento(ev);
   perform public.finalizar_evento(ev);
-  perform pg_temp.ok((select finalizado from public.mis_eventos() where id = ev), 'Ana ve su evento como finalizado');
+  perform pg_temp.ok((select finalizado from public.mis_eventos_pasados() where id = ev), 'Ana ve su evento como finalizado');
   perform pg_temp.falla(format($q$ select public.cancelar_evento('%s', null) $q$, ev), 'ya finalizó');
 
   -- Ana ve nombre y celular de quien se sumó, sin respuesta todavía
@@ -33,7 +33,7 @@ begin
 
   -- el evento finalizado ya no se ve ni se cambia para los demás
   perform pg_temp.como(C);
-  perform pg_temp.ok(not exists (select 1 from public.mis_eventos() where id = ev), 'Cris ya no lo ve en su lista');
+  perform pg_temp.ok(not exists (select 1 from public.mis_eventos() where id = ev), 'Cris ya no lo ve en su lista principal');
   perform pg_temp.falla(format($q$ select public.responder_evento('%s', 'pendiente') $q$, ev), 'ya finalizó');
 
   -- Cris contesta

@@ -17,7 +17,12 @@ export default function ObtenerFeedback({ evento, onVolver }: { evento: { id: st
   const cargar = () => supabase.rpc('participantes_para_feedback', { p_evento: evento.id }).then(({ data, error: e }) => {
     if (e) setError(textoError(e)); else { setError(null); setLista((data ?? []) as Participante[]); }
   });
-  useEffect(() => { cargar(); }, [evento.id]);
+  // Las respuestas se van actualizando solas mientras la pantalla está abierta.
+  useEffect(() => {
+    cargar();
+    const t = setInterval(cargar, 15000);
+    return () => clearInterval(t);
+  }, [evento.id]);
 
   function pedir(p: Participante) {
     const texto = `¿Qué tal estuvo tu evento? Gracias por venir a "${evento.titulo}". Contame cómo la pasaste para que el próximo sea mejor: ${linkFeedback(evento.id)}`;
@@ -28,7 +33,7 @@ export default function ObtenerFeedback({ evento, onVolver }: { evento: { id: st
   return (
     <Pantalla onSalir={onVolver} textoSalir="Volver" ancho="medio">
       <Titulo>Feedback de "{evento.titulo}"</Titulo>
-      <Subtitulo>Pedile a cada persona que se sumó que cuente cómo le fue. Se abre WhatsApp con el mensaje listo para enviar.</Subtitulo>
+      <Subtitulo>Pedile a cada persona que se sumó que cuente cómo le fue. Se abre WhatsApp con el mensaje listo para enviar. Las respuestas aparecen acá a medida que llegan.</Subtitulo>
       {error ? <Aviso texto={error} /> : null}
       {lista === null ? <Cargando filas={3} alto={72} /> : lista.length === 0 ? (
         <Aviso tipo="info" texto="Nadie más se sumó a este evento." />
@@ -39,6 +44,9 @@ export default function ObtenerFeedback({ evento, onVolver }: { evento: { id: st
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <Avatar url={null} nombre={p.nombre} apellido={p.apellido} tam={44} />
                 <Text numberOfLines={1} style={{ flex: 1, fontSize: 17, fontWeight: '600', color: C.ink }}>{`${p.nombre} ${p.apellido}`.trim()}</Text>
+                {!p.respondio ? (
+                  <View style={{ width: 190 }}><Boton texto={pedidos.includes(p.usuario_id) ? 'Pedir de nuevo' : 'Pedir feedback'} compacto contorno={pedidos.includes(p.usuario_id)} onPress={() => pedir(p)} /></View>
+                ) : null}
               </View>
               {p.respondio ? (
                 p.asistio ? (
@@ -47,12 +55,9 @@ export default function ObtenerFeedback({ evento, onVolver }: { evento: { id: st
                     {p.comentario ? <Text style={{ fontSize: 15, lineHeight: 22, color: C.ink }}>{p.comentario}</Text> : null}
                   </View>
                 ) : <Text style={{ fontSize: 15, color: C.muted }}>Dijo que no asistió.</Text>
-              ) : (
-                <Boton texto={pedidos.includes(p.usuario_id) ? 'Volver a pedir por WhatsApp' : 'Pedir feedback por WhatsApp'} compacto contorno={pedidos.includes(p.usuario_id)} onPress={() => pedir(p)} />
-              )}
+              ) : null}
             </View>
           ))}
-          <Boton texto="Actualizar respuestas" secundario compacto onPress={cargar} />
         </View>
       )}
     </Pantalla>
