@@ -256,13 +256,15 @@ export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onC
           </View>
         ) : ev.es_mio && !cancelado ? (
           <>
-            <Boton texto="Compartir invitación" compacto onPress={() => setCompartiendo(true)} />
-            <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flex: anotado ? 2 : 1 }}><Boton texto="Compartir invitación" compacto onPress={() => setCompartiendo(true)} /></View>
+              {anotado ? <View style={{ flex: 1 }}><Boton texto="Ya no voy" secundario compacto cargando={ocupado} onPress={() => onResponder('pendiente')} /></View> : null}
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1 }}><Boton texto="Editar" contorno compacto onPress={onEditar} /></View>
               <View style={{ flex: 1 }}><Boton texto="Cancelar" contorno compacto onPress={() => setCancelando(true)} /></View>
+              <View style={{ flex: 1.4 }}><Boton texto="Dar por finalizado" contorno compacto onPress={() => setFinalizando(true)} /></View>
             </View>
-            <Boton texto="Dar por finalizado" contorno compacto onPress={() => setFinalizando(true)} />
-            {anotado ? <Boton texto="Ya no voy" secundario compacto cargando={ocupado} onPress={() => onResponder('pendiente')} /> : null}
           </>
         ) : cancelado ? (
           <Boton texto="Quitar de mi lista" contorno compacto cargando={ocupado} onPress={() => onResponder('no_me_interesa')} />
