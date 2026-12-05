@@ -47,7 +47,8 @@ export default function Intereses({ onListo, onSalir, onVolver }: { onListo: () 
   const grande = useAncho();
   const total = catalogo.length;
   const contestadas = catalogo.filter((i) => niveles[i.clave]).length;
-  const faltan = total - contestadas;
+  const MINIMO = 3;
+  const faltan = Math.max(0, Math.min(MINIMO, total) - contestadas);   // cuántas faltan para poder continuar
 
   function elegir(clave: string, n: Nivel) {
     setNiveles((a) => ({ ...a, [clave]: n }));
@@ -74,10 +75,10 @@ export default function Intereses({ onListo, onSalir, onVolver }: { onListo: () 
     >
       <Progreso n={3} />
       <Titulo>¿Qué te gusta hacer?</Titulo>
-      <Subtitulo>Contanos qué tan cerca estás de cada actividad. No hay respuestas buenas ni malas.</Subtitulo>
+      <Subtitulo>Contanos sobre las cosas que te interesan. Contestá sobre al menos 3 categorías.</Subtitulo>
       <View accessibilityLiveRegion="polite" style={{ borderRadius: 12, padding: 12, backgroundColor: total > 0 && faltan === 0 ? C.okSoft : C.white, borderWidth: total > 0 && faltan === 0 ? 0 : 1.5, borderColor: C.border }}>
         <Text style={{ fontSize: 16, fontWeight: '600', color: total > 0 && faltan === 0 ? C.ok : C.ink }}>
-          {total > 0 && faltan === 0 ? `Contestaste las ${total}. Listo, podés continuar` : `${contestadas} de ${total} contestadas`}
+          {total > 0 && faltan === 0 ? `Contestaste ${contestadas}. Ya podés continuar, o seguir sumando` : `Contestaste ${contestadas}. Faltan ${faltan} para llegar a ${MINIMO}`}
         </Text>
       </View>
       {error ? <Aviso texto={error} /> : null}

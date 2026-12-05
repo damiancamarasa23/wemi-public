@@ -21,7 +21,7 @@ Node 22.13 o superior (o 24.3+).
 El sitio se publica solo en Cloudflare cada vez que se actualiza la rama `main` del repositorio. La configuración está descrita en el README de la raíz del repo, sección "Publicar el sitio". Para armar el sitio en tu compu: `npm run build` (crea la carpeta `dist`, usando el `.env` de esta carpeta).
 
 ## Qué incluye
-Ingreso y creación de cuenta, motivación, intereses, ambiente, estilo social, logística, home con "Mis eventos" (los eventos importados se proponen por intereses en común; los que crea una persona los ven solo quienes entran por su link; hay que correr los SQL 07, 08, 09, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24 y 25), "Mis intereses" (ver y editar lo respondido en el registro) y perfil con foto.
+Ingreso y creación de cuenta, motivación, intereses, ambiente, estilo social, logística, home con "Mis eventos" (los eventos importados se proponen por intereses en común; los que crea una persona los ven solo quienes entran por su link; hay que correr los SQL 07, 08, 09, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25 y 26), "Mis intereses" (ver y editar lo respondido en el registro) y perfil con foto.
 No incluye lectura de contactos ni invitaciones (eso queda para la app de celular).
 
 ## Base de datos
@@ -29,5 +29,5 @@ Usa el mismo Supabase que la app de celular (archivos SQL ya corridos, incluidos
 
 ## Pruebas automáticas de la base de datos
 Están en la carpeta `fase1/pruebas` (junto a los SQL). Necesitan PostgreSQL 16 local; no tocan tu Supabase.
-- `./pruebas/correr_pruebas.sh` arma una base temporal desde `esquema_completo.sql` y corre los 9 archivos de prueba (registro, eventos, invitaciones, círculo, permisos, organizador, motivos, catálogo de intereses y plan extra). Con un script nuevo todavía sin sumar al esquema: `./pruebas/correr_pruebas.sh ../26_nuevo.sql`.
+- `./pruebas/correr_pruebas.sh` arma una base temporal desde `esquema_completo.sql` y corre los 9 archivos de prueba (registro, eventos, invitaciones, círculo, permisos, organizador, motivos, catálogo de intereses y plan extra). Con un script nuevo todavía sin sumar al esquema: `./pruebas/correr_pruebas.sh ../27_nuevo.sql`.
 - `./generar_esquema_completo.sh BASE ULTIMO_SCRIPT` regenera `esquema_completo.sql` desde una base que tiene todos los scripts aplicados.

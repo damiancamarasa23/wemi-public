@@ -242,7 +242,7 @@ function EditorIntereses({ catalogo, inicial, otroInicial, onGuardado, onCancela
   });
   const [otroPlan, setOtroPlan] = useState(otroInicial);
   const { guardando, error, guardar } = usarGuardado(onGuardado);
-  const faltan = catalogo.filter((c) => !niveles[c.clave]).length;
+  const faltan = Math.max(0, Math.min(3, catalogo.length) - catalogo.filter((c) => niveles[c.clave]).length);   // mínimo 3 contestadas
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' }}>
@@ -272,7 +272,7 @@ function EditorIntereses({ catalogo, inicial, otroInicial, onGuardado, onCancela
         value={otroPlan}
         onChangeText={setOtroPlan}
       />
-      {faltan > 0 ? <Text style={{ fontSize: 15, color: C.muted }}>Faltan {faltan} por contestar.</Text> : null}
+      {faltan > 0 ? <Text style={{ fontSize: 15, color: C.muted }}>Contestá sobre al menos 3 categorías. Faltan {faltan}.</Text> : null}
       <Acciones guardando={guardando} habilitado={catalogo.length > 0 && faltan === 0} error={error} onCancelar={onCancelar}
         onGuardar={() => guardar(async () => {
           const r1 = await supabase.rpc('guardar_intereses', { p_niveles: niveles });

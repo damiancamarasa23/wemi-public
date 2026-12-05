@@ -1,9 +1,9 @@
 -- ============================================================
--- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 25 ya aplicados)
+-- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 26 ya aplicados)
 --
 -- SOLO PARA UN PROYECTO NUEVO Y VACÍO DE SUPABASE (por ejemplo, el de producción).
 --   * Pegarlo entero en el SQL Editor y ejecutarlo UNA vez. No es re-ejecutable.
---   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 25).
+--   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 26).
 --   * Incluye: tablas, funciones, permisos, seguridad por filas, catálogo de intereses y preguntas, y el espacio
 --     privado de fotos. No incluye eventos de prueba (08 y 10), que son opcionales.
 --   * Después: Authentication > Providers > Phone: activar, y apagar "Enable phone confirmations".
@@ -301,9 +301,8 @@ begin
              where not exists (select 1 from public.intereses i where i.clave = k and i.activo)) then
     raise exception 'Alguna actividad no existe o no está activa';
   end if;
-  if exists (select 1 from public.intereses i
-             where i.activo and not (p_niveles ? i.clave)) then
-    raise exception 'Falta contestar alguna actividad';
+  if (select count(*) from jsonb_object_keys(p_niveles)) < 3 then
+    raise exception 'Contestá sobre al menos 3 actividades';
   end if;
   insert into public.perfil_intereses (usuario_id, interes, nivel, habitual, favorito, guardado_en)
   select auth.uid(), e.key, e.value #>> '{}', (e.value #>> '{}') = 'habitual', false, ahora
