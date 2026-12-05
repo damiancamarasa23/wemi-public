@@ -21,7 +21,7 @@ export default function Motivacion({ onListo, onSalir }: { onListo: () => void; 
     <Pantalla ancho="medio" onSalir={onSalir} pie={<Boton texto="Continuar" onPress={seguir} cargando={cargando} habilitado={elegidos.length > 0} />}>
       <Progreso n={2} />
       <Titulo>¿Qué te trae por acá?</Titulo>
-      <Subtitulo>Marcá lo que más se parezca a lo que buscás. Podés elegir más de una.</Subtitulo>
+      <Subtitulo>Seleccioná qué te interesa a la hora de sumarte a Wemi. Podés elegir más de una.</Subtitulo>
       <ElegirMotivos elegidos={elegidos} onChange={setElegidos} />
       {error ? <Aviso texto={error} /> : null}
     </Pantalla>
