@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { supabase } from '../supabase';
 import { ElegirMotivos } from '../motivos';
-import { AMBIENTE, ESTILO_SOCIAL as ES, LOGISTICA as LG, MOTIVACIONES } from '../datos';
+import { AMBIENTE, ESTILO_SOCIAL as ES, LOGISTICA as LG, MOTIVACIONES, leerEncuentro } from '../datos';
 import { Celda, Disponibilidad, Escala, Opciones } from '../preguntas';
 import { C, FUENTE } from '../theme';
 import { Icono } from '../iconos';
@@ -116,7 +116,7 @@ export default function MisIntereses() {
           <Dato etiqueta={`${ES.sociable.izq} ↔ ${ES.sociable.der}`} valor={numero(r[ES.sociable.pregunta]) ? `${numero(r[ES.sociable.pregunta])} de 5` : null} />
           <Dato etiqueta={`Conversar con desconocidos (${ES.desconocidos.izq.toLowerCase()} ↔ ${ES.desconocidos.der.toLowerCase()})`} valor={numero(r[ES.desconocidos.pregunta]) ? `${numero(r[ES.desconocidos.pregunta])} de 5` : null} />
           <Dato etiqueta="Tamaño de grupo cómodo" valor={lista(r[ES.grupo.pregunta]).length ? lista(r[ES.grupo.pregunta]).map((c) => textoDe(ES.grupo.opciones, c)).join(', ') : null} />
-          <Dato etiqueta="Tipo de encuentro" valor={unico(r[ES.encuentro.pregunta])[0] ? textoDe(ES.encuentro.opciones, unico(r[ES.encuentro.pregunta])[0]) : null} />
+          <Dato etiqueta="Tipo de encuentro" valor={leerEncuentro(r[ES.encuentro.pregunta]).length > 0 ? leerEncuentro(r[ES.encuentro.pregunta]).map((c) => textoDe(ES.encuentro.opciones, c)).join(', ') : null} />
         </View>
       ),
       editor: (fin, cancelar) => <EditorSocial respuestas={r} onGuardado={fin} onCancelar={cancelar} />,
@@ -321,20 +321,20 @@ function EditorSocial({ respuestas, onGuardado, onCancelar }: { respuestas: Reco
   const [sociable, setSociable] = useState<number | null>(numero(respuestas[ES.sociable.pregunta]));
   const [desconocidos, setDesconocidos] = useState<number | null>(numero(respuestas[ES.desconocidos.pregunta]));
   const [grupo, setGrupo] = useState<string[]>(lista(respuestas[ES.grupo.pregunta]));
-  const [encuentro, setEncuentro] = useState<string[]>(unico(respuestas[ES.encuentro.pregunta]));
+  const [encuentro, setEncuentro] = useState<string[]>(leerEncuentro(respuestas[ES.encuentro.pregunta]));
   const { guardando, error, guardar } = usarGuardado(onGuardado);
   return (
     <View style={{ gap: 24 }}>
       <Escala texto={ES.sociable.texto} izq={ES.sociable.izq} der={ES.sociable.der} valor={sociable} onChange={setSociable} />
       <Escala texto={ES.desconocidos.texto} izq={ES.desconocidos.izq} der={ES.desconocidos.der} valor={desconocidos} onChange={setDesconocidos} />
       <Opciones texto={ES.grupo.texto} ayuda={ES.grupo.ayuda} opciones={ES.grupo.opciones} multiple valor={grupo} onChange={setGrupo} />
-      <Opciones texto={ES.encuentro.texto} opciones={ES.encuentro.opciones} multiple={false} valor={encuentro} onChange={setEncuentro} />
+      <Opciones texto={ES.encuentro.texto} ayuda={ES.encuentro.ayuda} opciones={ES.encuentro.opciones} multiple compacta valor={encuentro} onChange={setEncuentro} />
       <Acciones guardando={guardando} error={error} onCancelar={onCancelar}
         onGuardar={() => guardar(() => supabase.rpc('guardar_respuestas', { p_respuestas: [
           { pregunta: ES.sociable.pregunta, valor: sociable },
           { pregunta: ES.desconocidos.pregunta, valor: desconocidos },
           { pregunta: ES.grupo.pregunta, valor: grupo.length > 0 ? grupo : null },
-          { pregunta: ES.encuentro.pregunta, valor: encuentro[0] ?? null },
+          { pregunta: ES.encuentro.pregunta, valor: encuentro.length > 0 ? encuentro : null },
         ] }))} />
     </View>
   );

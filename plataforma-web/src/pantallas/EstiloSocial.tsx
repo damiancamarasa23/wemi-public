@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { supabase } from '../supabase';
 import { usePerfilGuardado } from '../perfil';
-import { ESTILO_SOCIAL as Q } from '../datos';
+import { ESTILO_SOCIAL as Q, leerEncuentro } from '../datos';
 import { Escala, Opciones } from '../preguntas';
 import { Aviso, Pantalla, PieRegistro, Progreso, Titulo, textoError } from '../ui';
 
@@ -19,7 +19,7 @@ export default function EstiloSocial({ onListo, onSalir, onVolver }: { onListo: 
     if (typeof r[Q.sociable.pregunta] === 'number') setSociable(r[Q.sociable.pregunta] as number);
     if (typeof r[Q.desconocidos.pregunta] === 'number') setDesconocidos(r[Q.desconocidos.pregunta] as number);
     if (Array.isArray(r[Q.grupo.pregunta])) setGrupo((r[Q.grupo.pregunta] as unknown[]).filter((x): x is string => typeof x === 'string'));
-    if (typeof r[Q.encuentro.pregunta] === 'string') setEncuentro([r[Q.encuentro.pregunta] as string]);
+    setEncuentro(leerEncuentro(r[Q.encuentro.pregunta]));
   }, [guardado]);
   const [cargando, setCargando] = useState(false);
 
@@ -31,7 +31,7 @@ export default function EstiloSocial({ onListo, onSalir, onVolver }: { onListo: 
       { pregunta: Q.sociable.pregunta, valor: sociable },
       { pregunta: Q.desconocidos.pregunta, valor: desconocidos },
       { pregunta: Q.grupo.pregunta, valor: grupo.length > 0 ? grupo : null },
-      { pregunta: Q.encuentro.pregunta, valor: encuentro[0] ?? null },
+      { pregunta: Q.encuentro.pregunta, valor: encuentro.length > 0 ? encuentro : null },
     ];
     const { error: e } = await supabase.rpc('guardar_respuestas', { p_respuestas });
     setCargando(false);
@@ -47,7 +47,7 @@ export default function EstiloSocial({ onListo, onSalir, onVolver }: { onListo: 
         <Escala texto={Q.sociable.texto} izq={Q.sociable.izq} der={Q.sociable.der} valor={sociable} onChange={setSociable} />
         <Escala texto={Q.desconocidos.texto} izq={Q.desconocidos.izq} der={Q.desconocidos.der} valor={desconocidos} onChange={setDesconocidos} />
         <Opciones texto={Q.grupo.texto} ayuda={Q.grupo.ayuda} opciones={Q.grupo.opciones} multiple compacta valor={grupo} onChange={setGrupo} />
-        <Opciones texto={Q.encuentro.texto} opciones={Q.encuentro.opciones} multiple={false} valor={encuentro} onChange={setEncuentro} />
+        <Opciones texto={Q.encuentro.texto} ayuda={Q.encuentro.ayuda} opciones={Q.encuentro.opciones} multiple compacta valor={encuentro} onChange={setEncuentro} />
       </View>
       {error ? <Aviso texto={error} /> : null}
     </Pantalla>

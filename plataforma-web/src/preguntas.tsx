@@ -73,7 +73,7 @@ export function Opciones({ texto, ayuda, opciones, multiple, valor, onChange, co
                 accessibilityState={{ checked: on }}
                 style={{ flexGrow: 1, flexBasis: 0, minWidth: 88, minHeight: 52, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: on ? C.soft : C.white, borderWidth: on ? 2 : 1.5, borderColor: on ? C.acc : C.border }}
               >
-                {on ? <Icono nombre="check" tam={16} color={C.accTxt} grosor={3} /> : null}
+                {on ? <View style={{ flexShrink: 0 }}><Icono nombre="check" tam={16} color={C.accTxt} grosor={3} /></View> : null}
                 <Text style={{ fontSize: 17, lineHeight: 22, textAlign: 'center', color: on ? C.accTxt : C.ink, fontWeight: on ? '700' : '500' }}>{o.texto}</Text>
               </Pressable>
             );

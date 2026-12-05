@@ -78,14 +78,20 @@ export const ESTILO_SOCIAL = {
     opciones: [{ clave: '2_3', texto: '2-3' }, { clave: '4_5', texto: '4-5' }, { clave: '6_8', texto: '6-8' }, { clave: '9_12', texto: '9-12' }, { clave: 'mas_12', texto: 'Más de 12' }],
   },
   encuentro: {
-    pregunta: 'social_tipo_encuentro', texto: '¿Qué tipo de encuentro preferís?',
+    pregunta: 'social_tipo_encuentro', texto: '¿Qué tipo de encuentro preferís?', ayuda: 'Marcá todos los que apliquen.',
     opciones: [
-      { clave: 'foco_comun', texto: 'Con un foco común (una cata, una caminata, una película)' },
+      { clave: 'foco_comun', texto: 'Con intereses comunes (una cata, una película, etc.)' },
       { clave: 'conversacion_libre', texto: 'Conversación libre' },
-      { clave: 'ambos', texto: 'Ambos' },
     ],
   },
 };
+
+/** Lee lo guardado del tipo de encuentro. Antes se elegía una sola opción ("ambos" = las dos); se sigue entendiendo. */
+export function leerEncuentro(v: unknown): string[] {
+  if (Array.isArray(v)) return v.filter((x): x is string => typeof x === 'string');
+  if (v === 'ambos') return ['foco_comun', 'conversacion_libre'];
+  return typeof v === 'string' ? [v] : [];
+}
 
 /* ---------- Logística y recurrencia ---------- */
 export const LOGISTICA = {
