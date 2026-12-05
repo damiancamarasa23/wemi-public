@@ -1,9 +1,9 @@
 -- ============================================================
--- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 23 ya aplicados)
+-- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 24 ya aplicados)
 --
 -- SOLO PARA UN PROYECTO NUEVO Y VACÍO DE SUPABASE (por ejemplo, el de producción).
 --   * Pegarlo entero en el SQL Editor y ejecutarlo UNA vez. No es re-ejecutable.
---   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 23).
+--   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 24).
 --   * Incluye: tablas, funciones, permisos, seguridad por filas, catálogo de intereses y preguntas, y el espacio
 --     privado de fotos. No incluye eventos de prueba (08 y 10), que son opcionales.
 --   * Después: Authentication > Providers > Phone: activar, y apagar "Enable phone confirmations".
@@ -1323,26 +1323,26 @@ grant execute on function public.siguiente_pantalla(p_dimension text, p_idioma t
 grant execute on function public.tabla_solo_agregar() to anon, authenticated;
 
 -- ---------- Catálogo: intereses y preguntas ----------
-INSERT INTO public.intereses VALUES ('gastronomia', 'Gastronomía', 'comer_beber', 1, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('vino_cata', 'Vino, cata o coctelería', 'comer_beber', 2, true) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('gastronomia', 'Comer o cenar en un restaurante', 'comer_beber', 1, true) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('vino_cata', 'Cata de vino o coctelería', 'comer_beber', 2, true) ON CONFLICT DO NOTHING;
 INSERT INTO public.intereses VALUES ('cafe_charla', 'Café y charla', 'comer_beber', 3, true) ON CONFLICT DO NOTHING;
 INSERT INTO public.intereses VALUES ('musica_vivo', 'Música en vivo', 'arte_cultura', 1, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('bailar', 'Bailar', 'arte_cultura', 2, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('cine', 'Cine', 'arte_cultura', 3, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('teatro', 'Teatro', 'arte_cultura', 4, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('lectura', 'Lectura y clubes de lectura', 'arte_cultura', 5, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('museos_arte', 'Museos y arte', 'arte_cultura', 6, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('fotografia', 'Fotografía', 'arte_cultura', 7, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('senderismo', 'Senderismo y naturaleza', 'aire_movimiento', 1, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('caminatas', 'Caminatas por la ciudad', 'aire_movimiento', 2, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('viajes', 'Viajes y excursiones', 'aire_movimiento', 3, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('actividad_suave', 'Actividad física suave', 'aire_movimiento', 4, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('jardineria', 'Jardinería', 'aire_movimiento', 5, true) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('cine', 'Cine', 'arte_cultura', 2, true) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('teatro', 'Teatro', 'arte_cultura', 3, true) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('lectura', 'Club de lectura', 'arte_cultura', 4, true) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('museos_arte', 'Museos y exposiciones', 'arte_cultura', 5, true) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('caminatas', 'Caminatas por la ciudad', 'aire_movimiento', 1, true) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('actividad_suave', 'Actividad física suave', 'aire_movimiento', 2, true) ON CONFLICT DO NOTHING;
 INSERT INTO public.intereses VALUES ('juegos_mesa', 'Juegos de mesa o cartas', 'hacer_compartir', 1, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('talleres', 'Talleres y manualidades', 'hacer_compartir', 2, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('cursos_charlas', 'Cursos y charlas', 'hacer_compartir', 3, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('voluntariado', 'Voluntariado', 'hacer_compartir', 4, true) ON CONFLICT DO NOTHING;
-INSERT INTO public.intereses VALUES ('juntada_amigos', 'Juntada con amigos', 'hacer_compartir', 5, true) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('juntada_amigos', 'Juntada o reunión con amigos', 'hacer_compartir', 2, true) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('bailar', 'Bailar', 'arte_cultura', 2, false) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('fotografia', 'Fotografía', 'arte_cultura', 7, false) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('senderismo', 'Senderismo y naturaleza', 'aire_movimiento', 1, false) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('viajes', 'Viajes y excursiones', 'aire_movimiento', 3, false) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('jardineria', 'Jardinería', 'aire_movimiento', 5, false) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('talleres', 'Talleres y manualidades', 'hacer_compartir', 2, false) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('cursos_charlas', 'Cursos y charlas', 'hacer_compartir', 3, false) ON CONFLICT DO NOTHING;
+INSERT INTO public.intereses VALUES ('voluntariado', 'Voluntariado', 'hacer_compartir', 4, false) ON CONFLICT DO NOTHING;
 INSERT INTO public.preguntas VALUES ('ambiente_aforo', 2, 'pares', '["multitudinario", "intimo"]', true) ON CONFLICT DO NOTHING;
 INSERT INTO public.preguntas VALUES ('ambiente_energia', 2, 'pares', '["animado", "tranquilo"]', true) ON CONFLICT DO NOTHING;
 INSERT INTO public.preguntas VALUES ('ambiente_formalidad', 2, 'pares', '["formal", "informal"]', true) ON CONFLICT DO NOTHING;
