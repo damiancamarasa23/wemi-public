@@ -7,7 +7,7 @@ export type EventoMio = {
   lugar: string | null; direccion: string | null; barrio: string | null; precio_texto: string | null; url: string | null;
   origen: 'propio' | 'importado'; estado: 'me_anoto' | 'pendiente' | 'cancelado'; intereses: string[]; anotados: number;
   aforo: number | null; ambiente: Record<string, string[]> | null; cosas_a_saber: string[]; categorias: string[]; es_mio: boolean; invitado: boolean;
-  cancelado?: boolean; cancelado_motivo?: string | null;
+  cancelado?: boolean; cancelado_motivo?: string | null; finalizado?: boolean;
 };
 
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];

@@ -13,6 +13,9 @@ import MisEventos from './MisEventos';
 import CrearEvento from './CrearEvento';
 import MiCirculo from './MiCirculo';
 import { pasoPendiente } from '../pasos';
+import ObtenerFeedback from './ObtenerFeedback';
+import FeedbackEvento from './FeedbackEvento';
+import { feedbackGuardado, olvidarFeedback } from '../invitacion';
 
 type Seccion = 'inicio' | 'crear' | 'circulo' | 'intereses';
 type Vista = 'principal' | 'perfil';
@@ -71,6 +74,8 @@ export default function Home({ onSalir, onCompletarPerfil, eventoDestacado }: { 
   const [versionCrear, setVersionCrear] = useState(0);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [perfilIncompleto, setPerfilIncompleto] = useState(false);
+  const [pidiendo, setPidiendo] = useState<{ id: string; titulo: string } | null>(null);
+  const [respondiendo, setRespondiendo] = useState<string | null>(() => feedbackGuardado());
   useEffect(() => { pasoPendiente().then((p) => setPerfilIncompleto(p !== 'home')); }, []);
 
   const cargarPendientes = useCallback(async () => {
@@ -103,12 +108,19 @@ export default function Home({ onSalir, onCompletarPerfil, eventoDestacado }: { 
   useEffect(() => { if (seccion !== 'inicio') setAvisoCreado(null); }, [seccion]);
   const irACrear = () => { if (editandoId) setVersionCrear((v) => v + 1); setEditandoId(null); setSeccion('crear'); };
 
+  if (respondiendo) {
+    return <FeedbackEvento eventoId={respondiendo} onTerminar={() => { olvidarFeedback(); setRespondiendo(null); }} />;
+  }
+  if (pidiendo) {
+    return <ObtenerFeedback evento={pidiendo} onVolver={() => setPidiendo(null)} />;
+  }
+
   if (vista === 'perfil' && usuario) {
     return <Perfil usuario={usuario} fotoUrl={fotoUrl} onCambio={recargar} onVolver={() => setVista('principal')} onSalir={onSalir} />;
   }
 
   const contenido = {
-    inicio: <MisEventos destacado={eventoDestacado} onIrAIntereses={() => setSeccion('intereses')} aviso={avisoCreado} nombre={usuario?.nombre} onEditar={(id) => { setEditandoId(id); setSeccion('crear'); }} />,
+    inicio: <MisEventos destacado={eventoDestacado} onIrAIntereses={() => setSeccion('intereses')} aviso={avisoCreado} nombre={usuario?.nombre} onEditar={(id) => { setEditandoId(id); setSeccion('crear'); }} onFeedback={setPidiendo} />,
     crear: <CrearEvento key={`${versionCrear}-${editandoId ?? 'nuevo'}`} editarId={editandoId} pais={usuario?.pais} nombre={usuario?.nombre} onVerEventos={(aviso) => { setEditandoId(null); setAvisoCreado(aviso ?? null); setSeccion('inicio'); }} onOtro={() => setVersionCrear((v) => v + 1)} />,
     circulo: <MiCirculo nombre={usuario?.nombre} version={versionCirculo} />,
     intereses: <MisIntereses />,

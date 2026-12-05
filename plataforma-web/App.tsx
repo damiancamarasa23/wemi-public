@@ -18,7 +18,7 @@ import Ambiente from './src/pantallas/Ambiente';
 import EstiloSocial from './src/pantallas/EstiloSocial';
 import Logistica from './src/pantallas/Logistica';
 import Home from './src/pantallas/Home';
-import { capturarCodigoDelLink, codigoGuardado, eventoGuardado, nombreDeQuienInvita, procesarInvitacion, tituloDeEvento } from './src/invitacion';
+import { capturarCodigoDelLink, codigoGuardado, eventoGuardado, feedbackGuardado, nombreDeQuienInvita, procesarInvitacion, tituloDeEvento } from './src/invitacion';
 
 // Si se abrió con un link de invitación (?inv=...), se guarda el código antes de que arranque la app.
 capturarCodigoDelLink();
@@ -41,7 +41,7 @@ export default function App() {
     if (!u) return setFase('cuenta-completar');
     const ev = await procesarInvitacion();
     if (ev) setEventoDestacado(ev);
-    if (u.registro_simple && !completarRegistro) return setFase('home');
+    if ((u.registro_simple || feedbackGuardado()) && !completarRegistro) return setFase('home');
     setFase(await pasoPendiente());
   }, []);
 

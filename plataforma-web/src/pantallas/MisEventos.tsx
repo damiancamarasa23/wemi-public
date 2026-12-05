@@ -11,13 +11,14 @@ type PropsGrupo = {
   titulo: string; ayuda?: string; lista: EventoMio[]; grande: boolean; nombre?: string; trabajando: string | null; delCirculo: DelCirculo[];
   onResponder: (ev: EventoMio, r: 'me_anoto' | 'no_me_interesa' | 'pendiente') => void;
   onEditar: (id: string) => void; onCancelar: (ev: EventoMio, motivo: string) => Promise<boolean>;
+  onFinalizar: (ev: EventoMio) => Promise<boolean>; onFeedback: (ev: EventoMio) => void;
 };
 
 /**
  * Grupo de tarjetas con título. Está FUERA de MisEventos a propósito: definido adentro, React lo trata como un
  * componente nuevo en cada actualización y vuelve a crear las tarjetas (se cerraban los paneles de cancelar/compartir).
  */
-function Grupo({ titulo, ayuda, lista, grande, nombre, trabajando, delCirculo, onResponder, onEditar, onCancelar }: PropsGrupo) {
+function Grupo({ titulo, ayuda, lista, grande, nombre, trabajando, delCirculo, onResponder, onEditar, onCancelar, onFinalizar, onFeedback }: PropsGrupo) {
   if (lista.length === 0) return null;
   return (
     <View style={{ gap: 12 }}>
@@ -32,7 +33,7 @@ function Grupo({ titulo, ayuda, lista, grande, nombre, trabajando, delCirculo, o
         {lista.map((ev) => (
           <Tarjeta
             key={ev.id} ev={ev} nombre={nombre} ancho={grande ? '48.5%' : '100%'} ocupado={trabajando === ev.id}
-            onResponder={(r) => onResponder(ev, r)} onEditar={() => onEditar(ev.id)} onCancelar={(m) => onCancelar(ev, m)}
+            onResponder={(r) => onResponder(ev, r)} onEditar={() => onEditar(ev.id)} onCancelar={(m) => onCancelar(ev, m)} onFinalizar={() => onFinalizar(ev)} onFeedback={() => onFeedback(ev)}
             circulo={delCirculo.filter((c) => c.evento_id === ev.id)}
           />
         ))}
@@ -41,7 +42,7 @@ function Grupo({ titulo, ayuda, lista, grande, nombre, trabajando, delCirculo, o
   );
 }
 
-export default function MisEventos({ onIrAIntereses, aviso, nombre, destacado, onEditar }: { onIrAIntereses: () => void; aviso?: string | null; nombre?: string; destacado?: string | null; onEditar: (id: string) => void }) {
+export default function MisEventos({ onIrAIntereses, aviso, nombre, destacado, onEditar, onFeedback }: { onIrAIntereses: () => void; aviso?: string | null; nombre?: string; destacado?: string | null; onEditar: (id: string) => void; onFeedback: (ev: { id: string; titulo: string }) => void }) {
   const grande = useAncho();
   const [eventos, setEventos] = useState<EventoMio[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +79,14 @@ export default function MisEventos({ onIrAIntereses, aviso, nombre, destacado, o
     return true;
   }
 
+  async function finalizarEvento(ev: EventoMio): Promise<boolean> {
+    setError(null);
+    const { error: e } = await supabase.rpc('finalizar_evento', { p_evento: ev.id });
+    if (e) { setError(textoError(e)); return false; }
+    await cargar();
+    return true;
+  }
+
   async function deshacerDescarte() {
     if (!deshacer) return;
     const { id } = deshacer;
@@ -91,11 +100,12 @@ export default function MisEventos({ onIrAIntereses, aviso, nombre, destacado, o
 
   // Las invitaciones por link van arriba de todo; la del link que se acaba de abrir, primera.
   const invitaciones = eventos
-    .filter((e) => e.estado === 'pendiente' && e.invitado)
+    .filter((e) => e.estado === 'pendiente' && e.invitado && !e.finalizado)
     .sort((a, b) => Number(b.id === destacado) - Number(a.id === destacado));
-  const anotados = eventos.filter((e) => e.estado === 'me_anoto');
-  const propuestos = eventos.filter((e) => e.estado === 'pendiente' && !e.invitado);
-  const cancelados = eventos.filter((e) => e.estado === 'cancelado');
+  const finalizados = eventos.filter((e) => e.finalizado);
+  const anotados = eventos.filter((e) => e.estado === 'me_anoto' && !e.finalizado);
+  const propuestos = eventos.filter((e) => e.estado === 'pendiente' && !e.invitado && !e.finalizado);
+  const cancelados = eventos.filter((e) => e.estado === 'cancelado' && !e.finalizado);
   const yaAnotadoDestacado = destacado ? anotados.find((e) => e.id === destacado) : undefined;
 
   if (eventos.length === 0) {
@@ -124,10 +134,11 @@ export default function MisEventos({ onIrAIntereses, aviso, nombre, destacado, o
       {error ? <Aviso texto={error} /> : null}
       {deshacer ? <Descartado titulo={deshacer.titulo} onDeshacer={deshacerDescarte} /> : null}
       {yaAnotadoDestacado ? <Aviso tipo="ok" texto={`Ya estás anotado en "${yaAnotadoDestacado.titulo}".`} /> : null}
-      <Grupo grande={grande} nombre={nombre} trabajando={trabajando} onResponder={responder} onEditar={onEditar} onCancelar={cancelarEvento} delCirculo={delCirculo} titulo={invitaciones.length === 1 ? 'Te invitaron a este evento' : 'Te invitaron'} ayuda="Decidinos si querés sumarte." lista={invitaciones} />
-      <Grupo grande={grande} nombre={nombre} trabajando={trabajando} onResponder={responder} onEditar={onEditar} onCancelar={cancelarEvento} delCirculo={delCirculo} titulo="Eventos a los que te sumaste" lista={anotados} />
-      <Grupo grande={grande} nombre={nombre} trabajando={trabajando} onResponder={responder} onEditar={onEditar} onCancelar={cancelarEvento} delCirculo={delCirculo} titulo="Te proponemos" ayuda="Coinciden con tus intereses. Decidinos si querés sumarte." lista={propuestos} />
-      <Grupo grande={grande} nombre={nombre} trabajando={trabajando} onResponder={responder} onEditar={onEditar} onCancelar={cancelarEvento} delCirculo={delCirculo} titulo="Eventos cancelados" ayuda="Se cancelaron. Podés quitarlos de tu lista." lista={cancelados} />
+      <Grupo grande={grande} nombre={nombre} trabajando={trabajando} onResponder={responder} onEditar={onEditar} onCancelar={cancelarEvento} onFinalizar={finalizarEvento} onFeedback={onFeedback} delCirculo={delCirculo} titulo={invitaciones.length === 1 ? 'Te invitaron a este evento' : 'Te invitaron'} ayuda="Decidinos si querés sumarte." lista={invitaciones} />
+      <Grupo grande={grande} nombre={nombre} trabajando={trabajando} onResponder={responder} onEditar={onEditar} onCancelar={cancelarEvento} onFinalizar={finalizarEvento} onFeedback={onFeedback} delCirculo={delCirculo} titulo="Eventos a los que te sumaste" lista={anotados} />
+      <Grupo grande={grande} nombre={nombre} trabajando={trabajando} onResponder={responder} onEditar={onEditar} onCancelar={cancelarEvento} onFinalizar={finalizarEvento} onFeedback={onFeedback} delCirculo={delCirculo} titulo="Te proponemos" ayuda="Coinciden con tus intereses. Decidinos si querés sumarte." lista={propuestos} />
+      <Grupo grande={grande} nombre={nombre} trabajando={trabajando} onResponder={responder} onEditar={onEditar} onCancelar={cancelarEvento} onFinalizar={finalizarEvento} onFeedback={onFeedback} delCirculo={delCirculo} titulo="Eventos finalizados" ayuda="Pedí feedback a quienes se sumaron." lista={finalizados} />
+      <Grupo grande={grande} nombre={nombre} trabajando={trabajando} onResponder={responder} onEditar={onEditar} onCancelar={cancelarEvento} onFinalizar={finalizarEvento} onFeedback={onFeedback} delCirculo={delCirculo} titulo="Eventos cancelados" ayuda="Se cancelaron. Podés quitarlos de tu lista." lista={cancelados} />
     </View>
   );
 }

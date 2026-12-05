@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 
 const CLAVE = 'wemi_inv';
 const CLAVE_EVENTO = 'wemi_evento';
+const CLAVE_FEEDBACK = 'wemi_feedback';
 
 /** Si la página se abrió con un link de invitación (?inv=CODIGO), guarda el código y limpia la dirección. */
 export function capturarCodigoDelLink() {
@@ -9,11 +10,14 @@ export function capturarCodigoDelLink() {
     const u = new URL(window.location.href);
     const c = u.searchParams.get('inv');
     const ev = u.searchParams.get('evento');
+    const fb = u.searchParams.get('feedback');
     if (c) localStorage.setItem(CLAVE, c.slice(0, 40));
     if (ev && /^[0-9a-f-]{36}$/i.test(ev)) localStorage.setItem(CLAVE_EVENTO, ev);
-    if (c || ev) {
+    if (fb && /^[0-9a-f-]{36}$/i.test(fb)) localStorage.setItem(CLAVE_FEEDBACK, fb);
+    if (c || ev || fb) {
       u.searchParams.delete('inv');
       u.searchParams.delete('evento');
+      u.searchParams.delete('feedback');
       window.history.replaceState({}, '', u.pathname + u.search + u.hash);
     }
   } catch { /* si el navegador no deja guardar, se sigue sin invitación */ }
@@ -26,6 +30,12 @@ export function codigoGuardado(): string | null {
 export function eventoGuardado(): string | null {
   try { return localStorage.getItem(CLAVE_EVENTO); } catch { return null; }
 }
+
+export function feedbackGuardado(): string | null {
+  try { return localStorage.getItem(CLAVE_FEEDBACK); } catch { return null; }
+}
+
+export function olvidarFeedback() { olvidar(CLAVE_FEEDBACK); }
 
 function olvidar(clave: string) {
   try { localStorage.removeItem(clave); } catch { /* nada */ }

@@ -110,11 +110,13 @@ export function Descartado({ titulo, onDeshacer }: { titulo: string; onDeshacer:
 const SOMBRA = { shadowColor: C.sombra, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.07, shadowRadius: 10, elevation: 2 } as const;
 const AMBIENTE_VISIBLE = 3;
 
-export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onCancelar, circulo }: {
+export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onCancelar, onFinalizar, onFeedback, circulo }: {
   ev: EventoMio; nombre?: string; ancho: '48.5%' | '100%'; ocupado: boolean;
-  onResponder: (r: 'me_anoto' | 'no_me_interesa' | 'pendiente') => void; onEditar: () => void; onCancelar: (motivo: string) => Promise<boolean>; circulo: DelCirculo[];
+  onResponder: (r: 'me_anoto' | 'no_me_interesa' | 'pendiente') => void; onEditar: () => void; onCancelar: (motivo: string) => Promise<boolean>; onFinalizar: () => Promise<boolean>; onFeedback: () => void; circulo: DelCirculo[];
 }) {
   const cancelado = ev.estado === 'cancelado';
+  const finalizado = !!ev.finalizado;
+  const [finalizando, setFinalizando] = useState(false);
   const anotado = ev.estado === 'me_anoto';
   const [compartiendo, setCompartiendo] = useState(false);
   const [cancelando, setCancelando] = useState(false);
@@ -137,16 +139,17 @@ export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onC
     setComprobando(false);
     const org = ((data ?? []) as { nombre: string; en_mi_circulo: boolean; es_mio: boolean }[])[0];
     if (e) return setAvisoOrg({ nombre: null });
-    if (org && !org.en_mi_circulo && !org.es_mio) return setAvisoOrg({ nombre: org.nombre });
+    if (org && !org.es_mio) return setAvisoOrg({ nombre: org.nombre });
     onResponder('me_anoto');
   }
   const sociales = !cancelado && circulo.length > 0;
   return (
     <View style={[{ width: ancho, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 20, gap: 16, justifyContent: 'space-between', opacity: cancelado ? 0.85 : 1 }, SOMBRA]}>
       <View style={{ gap: 12 }}>
-        {cancelado || anotado || ev.es_mio || (ev.invitado && !anotado) ? (
+        {cancelado || finalizado || anotado || ev.es_mio || (ev.invitado && !anotado) ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {cancelado ? <Chip texto="Cancelado" tono="err" /> : null}
+            {finalizado ? <Chip texto="Finalizado" tono="ok" /> : null}
             {anotado ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: C.okSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
                 <Icono nombre="check" tam={13} color={C.ok} grosor={3} />
@@ -218,10 +221,22 @@ export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onC
           <View style={{ gap: 10 }}>
             <Text style={{ fontSize: 16, fontWeight: '700', color: C.ink }}>Antes de sumarte</Text>
             <Text style={{ fontSize: 15, lineHeight: 22, color: C.muted }}>
-              Al sumarte, {avisoOrg.nombre ?? 'quien organiza este evento'}{avisoOrg.nombre ? ', quien organiza este evento,' : ''} va a poder ver que vas a participar (tu nombre y apellido).
+              Al sumarte, {avisoOrg.nombre ?? 'quien organiza este evento'}{avisoOrg.nombre ? ', quien organiza este evento,' : ''} va a poder ver que vas a participar: tu nombre, tu apellido y tu celular, para pedirte tu opinión por WhatsApp cuando termine.
+            </Text>
+            <Text style={{ fontSize: 15, lineHeight: 22, color: C.muted }}>
+              Si después contás que fuiste, las demás personas que fueron también van a ver tu nombre y tu celular, para invitarte a conectar.
             </Text>
             <Boton texto="Sí, sumarme" compacto cargando={ocupado} onPress={() => { setAvisoOrg(null); onResponder('me_anoto'); }} />
             <Boton texto="Volver" secundario compacto onPress={() => setAvisoOrg(null)} />
+          </View>
+        ) : ev.es_mio && finalizado ? (
+          <Boton texto="Obtener feedback" compacto onPress={onFeedback} />
+        ) : ev.es_mio && !cancelado && finalizando ? (
+          <View style={{ gap: 10 }}>
+            <Text style={{ fontSize: 16, fontWeight: '700', color: C.ink }}>¿Dar por finalizado este evento?</Text>
+            <Text style={{ fontSize: 15, lineHeight: 21, color: C.muted }}>Ya no se va a poder editar, cancelar ni compartir. Vas a poder pedirle feedback a quienes se sumaron.</Text>
+            <Boton texto="Sí, dar por finalizado" cargando={enviando} onPress={async () => { setEnviando(true); const ok = await onFinalizar(); setEnviando(false); if (ok) setFinalizando(false); }} />
+            <Boton texto="Volver" secundario onPress={() => setFinalizando(false)} />
           </View>
         ) : ev.es_mio && !cancelado && compartiendo ? (
           <View style={{ gap: 8 }}>
@@ -246,6 +261,7 @@ export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onC
               <View style={{ flex: 1 }}><Boton texto="Editar" contorno compacto onPress={onEditar} /></View>
               <View style={{ flex: 1 }}><Boton texto="Cancelar" contorno compacto onPress={() => setCancelando(true)} /></View>
             </View>
+            <Boton texto="Dar por finalizado" contorno compacto onPress={() => setFinalizando(true)} />
             {anotado ? <Boton texto="Ya no voy" secundario compacto cargando={ocupado} onPress={() => onResponder('pendiente')} /> : null}
           </>
         ) : cancelado ? (

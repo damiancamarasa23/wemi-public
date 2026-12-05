@@ -6,13 +6,20 @@ export function esCelular(): boolean {
 }
 
 /** Abre WhatsApp con un mensaje ya escrito. Celular: selector de chats de la app. Computadora: app de escritorio o WhatsApp Web. */
-export function abrirWhatsApp(texto: string) {
+export function abrirWhatsApp(texto: string, celular?: string) {
   const q = encodeURIComponent(texto);
-  const url = esCelular() ? `https://wa.me/?text=${q}` : `https://api.whatsapp.com/send/?text=${q}&type=custom_url&app_absent=0`;
+  const num = (celular ?? '').replace(/\D/g, '');
+  const url = num ? `https://wa.me/${num}?text=${q}` : esCelular() ? `https://wa.me/?text=${q}` : `https://api.whatsapp.com/send/?text=${q}&type=custom_url&app_absent=0`;
   // Sin la opción "noopener": con ella window.open siempre devuelve null y se creería que el navegador bloqueó la ventana.
   const w = window.open(url, '_blank');
   if (w) w.opener = null;
   else window.location.href = url; // solo si el navegador bloqueó la pestaña nueva
+}
+
+/** Link para que quien se sumó a un evento ya finalizado cuente cómo le fue. */
+export function linkFeedback(eventoId: string): string {
+  const base = (process.env.EXPO_PUBLIC_URL_PUBLICA || window.location.origin).replace(/\/+$/, '');
+  return `${base}/?feedback=${eventoId}`;
 }
 
 /** Link para invitar a Wemi (y, si se pasa, a un evento puntual). */
