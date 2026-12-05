@@ -100,7 +100,7 @@ export const LOGISTICA = {
     opciones: [{ clave: '1', texto: '1' }, { clave: '2', texto: '2' }, { clave: '3_4', texto: '3-4' }, { clave: 'mas_4', texto: 'Más de 4' }],
   },
   rutina: {
-    pregunta: 'logistica_rutina', texto: '¿Preferís que los encuentros sean siempre el mismo día y a la misma hora, o que varíen?',
+    pregunta: 'logistica_rutina', texto: '¿Preferís que los encuentros sean siempre el mismo día y a la misma hora, o que varíen?', ayuda: 'Marcá todos los que apliquen.',
     opciones: [{ clave: 'fijo', texto: 'Siempre el mismo día y a la misma hora' }, { clave: 'variable', texto: 'Que varíen' }],
   },
   disponibilidad: {

@@ -26,7 +26,6 @@ const NIVELES: { clave: Nivel; texto: string; corto: string }[] = [
 const textoMotivo = (c: string) => MOTIVACIONES.find((m) => m.clave === c)?.texto ?? c;
 const textoDe = (ops: { clave: string; texto: string }[], c: unknown) => ops.find((o) => o.clave === c)?.texto ?? String(c);
 const lista = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
-const unico = (v: unknown): string[] => (typeof v === 'string' ? [v] : []);
 const numero = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 const celdas = (v: unknown): Celda[] =>
   Array.isArray(v) ? v.filter((x): x is Celda => !!x && typeof x === 'object' && 'dia' in x && 'franja' in x) : [];
@@ -126,7 +125,7 @@ export default function MisIntereses() {
       resumen: (
         <View style={{ gap: 8 }}>
           <Dato etiqueta="Encuentros al mes" valor={leerVarias(r[LG.mes.pregunta]).length > 0 ? leerVarias(r[LG.mes.pregunta]).map((c) => textoDe(LG.mes.opciones, c)).join(', ') : null} />
-          <Dato etiqueta="Rutina" valor={unico(r[LG.rutina.pregunta])[0] ? textoDe(LG.rutina.opciones, unico(r[LG.rutina.pregunta])[0]) : null} />
+          <Dato etiqueta="Rutina" valor={leerVarias(r[LG.rutina.pregunta]).length > 0 ? leerVarias(r[LG.rutina.pregunta]).map((c) => textoDe(LG.rutina.opciones, c)).join(', ') : null} />
           {LG.disponibilidad.dias.map((d) => {
             const fr = celdas(r[LG.disponibilidad.pregunta]).filter((c) => c.dia === d.clave).map((c) => textoDe(LG.disponibilidad.franjas, c.franja));
             return <Dato key={d.clave} etiqueta={`Disponibilidad: ${d.texto.toLowerCase()}`} valor={fr.length ? fr.join(', ') : null} />;
@@ -342,18 +341,18 @@ function EditorSocial({ respuestas, onGuardado, onCancelar }: { respuestas: Reco
 
 function EditorLogistica({ respuestas, onGuardado, onCancelar }: { respuestas: Record<string, unknown>; onGuardado: () => void; onCancelar: () => void }) {
   const [mes, setMes] = useState<string[]>(leerVarias(respuestas[LG.mes.pregunta]));
-  const [rutina, setRutina] = useState<string[]>(unico(respuestas[LG.rutina.pregunta]));
+  const [rutina, setRutina] = useState<string[]>(leerVarias(respuestas[LG.rutina.pregunta]));
   const [disp, setDisp] = useState<Celda[]>(celdas(respuestas[LG.disponibilidad.pregunta]));
   const { guardando, error, guardar } = usarGuardado(onGuardado);
   return (
     <View style={{ gap: 24 }}>
       <Opciones texto={LG.mes.texto} ayuda={LG.mes.ayuda} opciones={LG.mes.opciones} multiple compacta valor={mes} onChange={setMes} />
-      <Opciones texto={LG.rutina.texto} opciones={LG.rutina.opciones} multiple={false} valor={rutina} onChange={setRutina} />
+      <Opciones texto={LG.rutina.texto} ayuda={LG.rutina.ayuda} opciones={LG.rutina.opciones} multiple compacta valor={rutina} onChange={setRutina} />
       <Disponibilidad texto={LG.disponibilidad.texto} ayuda={LG.disponibilidad.ayuda} dias={LG.disponibilidad.dias} franjas={LG.disponibilidad.franjas} valor={disp} onChange={setDisp} />
       <Acciones guardando={guardando} error={error} onCancelar={onCancelar}
         onGuardar={() => guardar(() => supabase.rpc('guardar_respuestas', { p_respuestas: [
           { pregunta: LG.mes.pregunta, valor: mes.length > 0 ? mes : null },
-          { pregunta: LG.rutina.pregunta, valor: rutina[0] ?? null },
+          { pregunta: LG.rutina.pregunta, valor: rutina.length > 0 ? rutina : null },
           { pregunta: LG.disponibilidad.pregunta, valor: disp.length > 0 ? disp : null },
         ] }))} />
     </View>

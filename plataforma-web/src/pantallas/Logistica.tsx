@@ -16,7 +16,7 @@ export default function Logistica({ onListo, onSalir, onVolver }: { onListo: () 
     if (!guardado) return;
     const r = guardado.respuestas;
     setMes(leerVarias(r[Q.mes.pregunta]));
-    if (typeof r[Q.rutina.pregunta] === 'string') setRutina([r[Q.rutina.pregunta] as string]);
+    setRutina(leerVarias(r[Q.rutina.pregunta]));
     if (Array.isArray(r[Q.disponibilidad.pregunta])) setDisp(r[Q.disponibilidad.pregunta] as Celda[]);
   }, [guardado]);
   const [cargando, setCargando] = useState(false);
@@ -26,7 +26,7 @@ export default function Logistica({ onListo, onSalir, onVolver }: { onListo: () 
     setCargando(true);
     const p_respuestas = [
       { pregunta: Q.mes.pregunta, valor: mes.length > 0 ? mes : null },
-      { pregunta: Q.rutina.pregunta, valor: rutina[0] ?? null },
+      { pregunta: Q.rutina.pregunta, valor: rutina.length > 0 ? rutina : null },
       { pregunta: Q.disponibilidad.pregunta, valor: disp.length > 0 ? disp : null },
     ];
     const { error: e } = await supabase.rpc('guardar_respuestas', { p_respuestas });
@@ -41,7 +41,7 @@ export default function Logistica({ onListo, onSalir, onVolver }: { onListo: () 
       <Titulo>Logística y recurrencia</Titulo>
       <View style={{ gap: 28 }}>
         <Opciones texto={Q.mes.texto} ayuda={Q.mes.ayuda} opciones={Q.mes.opciones} multiple compacta valor={mes} onChange={setMes} />
-        <Opciones texto={Q.rutina.texto} opciones={Q.rutina.opciones} multiple={false} valor={rutina} onChange={setRutina} />
+        <Opciones texto={Q.rutina.texto} ayuda={Q.rutina.ayuda} opciones={Q.rutina.opciones} multiple compacta valor={rutina} onChange={setRutina} />
         <Disponibilidad texto={Q.disponibilidad.texto} ayuda={Q.disponibilidad.ayuda} dias={Q.disponibilidad.dias} franjas={Q.disponibilidad.franjas} valor={disp} onChange={setDisp} />
       </View>
       {error ? <Aviso texto={error} /> : null}
