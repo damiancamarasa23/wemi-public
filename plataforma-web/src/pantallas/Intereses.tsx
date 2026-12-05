@@ -76,11 +76,6 @@ export default function Intereses({ onListo, onSalir, onVolver }: { onListo: () 
       <Progreso n={3} />
       <Titulo>¿Qué te gusta hacer?</Titulo>
       <Subtitulo>Contanos sobre las cosas que te interesan. Contestá sobre al menos 3 categorías.</Subtitulo>
-      <View accessibilityLiveRegion="polite" style={{ borderRadius: 12, padding: 12, backgroundColor: total > 0 && faltan === 0 ? C.okSoft : C.white, borderWidth: total > 0 && faltan === 0 ? 0 : 1.5, borderColor: C.border }}>
-        <Text style={{ fontSize: 16, fontWeight: '600', color: total > 0 && faltan === 0 ? C.ok : C.ink }}>
-          {total > 0 && faltan === 0 ? `Contestaste ${contestadas}. Ya podés continuar, o seguir sumando` : `Contestaste ${contestadas}. Faltan ${faltan} para llegar a ${MINIMO}`}
-        </Text>
-      </View>
       {error ? <Aviso texto={error} /> : null}
       {cargando ? <Cargando filas={4} alto={90} /> : null}
       <View style={{ gap: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
