@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { supabase } from '../supabase';
+import { ElegirMotivos } from '../motivos';
 import { AMBIENTE, ESTILO_SOCIAL as ES, LOGISTICA as LG, MOTIVACIONES } from '../datos';
 import { Celda, Disponibilidad, Escala, Opciones } from '../preguntas';
 import { C, FUENTE } from '../theme';
@@ -66,7 +67,7 @@ export default function MisIntereses() {
       id: 'motivacion', titulo: 'Qué te trae por acá',
       resumen: perfil.motivacion.length === 0 ? <Vacio /> : (
         <View style={{ gap: 6 }}>
-          {perfil.motivacion.map((m, i) => <Text key={m} style={t.cuerpo}>{i + 1}. {textoMotivo(m)}</Text>)}
+          {perfil.motivacion.map((m) => <Text key={m} style={t.cuerpo}>• {textoMotivo(m)}</Text>)}
         </View>
       ),
       editor: (fin, cancelar) => <EditorMotivacion inicial={perfil.motivacion} onGuardado={fin} onCancelar={cancelar} />,
@@ -214,42 +215,17 @@ function usarGuardado(onGuardado: () => void) {
 
 /* ---------- Editores ---------- */
 function EditorMotivacion({ inicial, onGuardado, onCancelar }: { inicial: string[]; onGuardado: () => void; onCancelar: () => void }) {
-  const base = MOTIVACIONES.map((m) => m.clave);
-  const [orden, setOrden] = useState(inicial.length === 4 ? inicial : base);
+  const [elegidos, setElegidos] = useState<string[]>(inicial);
   const { guardando, error, guardar } = usarGuardado(onGuardado);
-  function mover(i: number, d: -1 | 1) {
-    const j = i + d;
-    if (j < 0 || j >= orden.length) return;
-    const n = [...orden];
-    [n[i], n[j]] = [n[j], n[i]];
-    setOrden(n);
-  }
   return (
     <View style={{ gap: 10 }}>
-      <Text style={{ fontSize: 15, color: C.muted }}>Ordenalas con las flechas, de la más a la menos importante.</Text>
-      {orden.map((clave, i) => (
-        <View key={clave} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.bg, borderWidth: 1.5, borderColor: C.line, borderRadius: 14, padding: 10 }}>
-          <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: C.acc, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: C.white, fontSize: 16, fontWeight: '700' }}>{i + 1}</Text>
-          </View>
-          <Text style={{ flex: 1, fontSize: 17, fontWeight: '600', color: C.ink }}>{textoMotivo(clave)}</Text>
-          <Flecha nombre="arriba" etiqueta={`Subir: ${textoMotivo(clave)}`} deshabilitada={i === 0} onPress={() => mover(i, -1)} />
-          <Flecha nombre="abajo" etiqueta={`Bajar: ${textoMotivo(clave)}`} deshabilitada={i === orden.length - 1} onPress={() => mover(i, 1)} />
-        </View>
-      ))}
-      <Acciones guardando={guardando} error={error} onCancelar={onCancelar} onGuardar={() => guardar(() => supabase.rpc('guardar_motivacion', { p_orden: orden }))} />
+      <Text style={{ fontSize: 15, color: C.muted }}>Marcá lo que más se parezca a lo que buscás. Podés elegir más de una.</Text>
+      <ElegirMotivos elegidos={elegidos} onChange={setElegidos} compacto />
+      <Acciones guardando={guardando} habilitado={elegidos.length > 0} error={error} onCancelar={onCancelar} onGuardar={() => guardar(() => supabase.rpc('guardar_motivacion', { p_orden: elegidos }))} />
     </View>
   );
 }
 
-function Flecha({ nombre, etiqueta, deshabilitada, onPress }: { nombre: string; etiqueta: string; deshabilitada: boolean; onPress: () => void }) {
-  return (
-    <Pressable onPress={deshabilitada ? undefined : onPress} accessibilityRole="button" accessibilityLabel={etiqueta} accessibilityState={{ disabled: deshabilitada }}
-      style={{ width: 44, height: 40, borderRadius: 10, borderWidth: 1.5, borderColor: deshabilitada ? C.line : C.border, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}>
-      <Icono nombre={nombre} color={deshabilitada ? C.iconoOff : C.ink} grosor={2.4} />
-    </Pressable>
-  );
-}
 
 function EditorIntereses({ catalogo, inicial, onGuardado, onCancelar }: { catalogo: Interes[]; inicial: Perfil['intereses']; onGuardado: () => void; onCancelar: () => void }) {
   const grande = useAncho();

@@ -1,9 +1,9 @@
 -- ============================================================
--- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 22 ya aplicados)
+-- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 23 ya aplicados)
 --
 -- SOLO PARA UN PROYECTO NUEVO Y VACÍO DE SUPABASE (por ejemplo, el de producción).
 --   * Pegarlo entero en el SQL Editor y ejecutarlo UNA vez. No es re-ejecutable.
---   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 22).
+--   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 23).
 --   * Incluye: tablas, funciones, permisos, seguridad por filas, catálogo de intereses y preguntas, y el espacio
 --     privado de fotos. No incluye eventos de prueba (08 y 10), que son opcionales.
 --   * Después: Authentication > Providers > Phone: activar, y apagar "Enable phone confirmations".
@@ -322,9 +322,9 @@ begin
   if not exists (select 1 from public.usuarios where id = auth.uid()) then
     raise exception 'Usuario sin registro completo';
   end if;
-  if p_orden is null or cardinality(p_orden) <> 4
-     or (select count(distinct x) from unnest(p_orden) x) <> 4 then
-    raise exception 'Hay que ordenar las 4 motivaciones, sin repetir';
+  if p_orden is null or cardinality(p_orden) < 1 or cardinality(p_orden) > 4
+     or (select count(distinct x) from unnest(p_orden) x) <> cardinality(p_orden) then
+    raise exception 'Hay que marcar entre 1 y 4 motivos, sin repetir';
   end if;
   insert into public.perfil_motivacion (usuario_id, motivo, posicion)
   select auth.uid(), x::motivacion, i::smallint from unnest(p_orden) with ordinality as t(x, i);
