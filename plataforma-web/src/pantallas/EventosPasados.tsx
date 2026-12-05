@@ -1,14 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
-import { supabase } from '../supabase';
 import { C, FUENTE } from '../theme';
 import { Boton } from '../ui';
 import { textoFecha } from '../eventos';
 
-type Pasado = {
+export type Pasado = {
   id: string; titulo: string; descripcion: string | null; fecha_inicio: string | null; fecha_fin: string | null; con_hora: boolean;
   lugar: string | null; direccion: string | null; barrio: string | null; url: string | null; organizador: string | null;
-  es_mio: boolean; cancelado: boolean; cancelado_motivo: string | null; finalizado: boolean; anotados: number; mi_puntaje: number | null;
+  es_mio: boolean; cancelado: boolean; cancelado_motivo: string | null; finalizado: boolean; finalizado_en: string | null; anotados: number; mi_puntaje: number | null;
 };
 
 function Fila({ ev, onFeedback }: { ev: Pasado; onFeedback: (e: { id: string; titulo: string }) => void }) {
@@ -44,13 +43,37 @@ function Fila({ ev, onFeedback }: { ev: Pasado; onFeedback: (e: { id: string; ti
   );
 }
 
+const SEMANA = 7 * 24 * 3600 * 1000;
+/** Eventos que quien organiza finalizó en la última semana: se muestran arriba para que no se olvide de pedir feedback. */
+export const esReciente = (e: Pasado) => e.es_mio && e.finalizado && !!e.finalizado_en && Date.now() - new Date(e.finalizado_en).getTime() < SEMANA;
+
+export function FinalizadosRecientes({ lista, onFeedback }: { lista: Pasado[]; onFeedback: (e: { id: string; titulo: string }) => void }) {
+  const recientes = lista.filter(esReciente);
+  if (recientes.length === 0) return null;
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ gap: 2 }}>
+        <Text accessibilityRole="header" style={{ fontFamily: FUENTE.titulo, fontSize: 19, fontWeight: '700', color: C.ink }}>Pedí feedback de tus eventos recientes</Text>
+        <Text style={{ fontSize: 15, color: C.muted }}>Contanos cómo les fue a quienes se sumaron y proponeles conectar.</Text>
+      </View>
+      {recientes.map((e) => (
+        <View key={e.id} style={{ backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 16, padding: 16, gap: 10 }}>
+          <Text style={{ fontFamily: FUENTE.titulo, fontSize: 19, fontWeight: '700', color: C.ink }}>{e.titulo}</Text>
+          <Text style={{ fontSize: 15, color: C.muted }}>
+            {textoFecha(e.fecha_inicio, e.fecha_fin, e.con_hora)}
+            {e.anotados > 1 ? ` · Se sumaron ${e.anotados - 1} ${e.anotados - 1 === 1 ? 'persona' : 'personas'} más` : ''}
+          </Text>
+          <View style={{ maxWidth: 280 }}><Boton texto="Obtener feedback" compacto onPress={() => onFeedback({ id: e.id, titulo: e.titulo })} /></View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Eventos que ya pasaron, para consultarlos. Plegado y al final de la lista: es lo de menor prioridad. */
-export default function EventosPasados({ version, onFeedback }: { version: number; onFeedback: (e: { id: string; titulo: string }) => void }) {
-  const [lista, setLista] = useState<Pasado[]>([]);
+export default function EventosPasados({ lista: todos, onFeedback }: { lista: Pasado[]; onFeedback: (e: { id: string; titulo: string }) => void }) {
+  const lista = todos.filter((e) => !esReciente(e));
   const [abierto, setAbierto] = useState(false);
-  useEffect(() => {
-    supabase.rpc('mis_eventos_pasados').then(({ data }) => setLista((data ?? []) as Pasado[]));
-  }, [version]);
   if (lista.length === 0) return null;
   return (
     <View style={{ gap: 12 }}>

@@ -18,7 +18,7 @@ begin
   perform pg_temp.como(A); perform public.finalizar_evento(ev);
   perform pg_temp.ok(not exists (select 1 from public.mis_eventos() where id = ev), 'finalizado ya no está en mis_eventos');
   select * into r from public.mis_eventos_pasados() where id = ev;
-  perform pg_temp.ok(r.es_mio and r.finalizado and r.organizador = 'Ana', 'Ana lo ve en pasados');
+  perform pg_temp.ok(r.es_mio and r.finalizado and r.organizador = 'Ana' and r.finalizado_en > now() - interval '1 minute', 'Ana lo ve en pasados, con la fecha de cierre');
   perform pg_temp.como(C);
   select * into r from public.mis_eventos_pasados() where id = ev;
   perform pg_temp.ok(not r.es_mio and r.finalizado and r.anotados = 2, 'Cris lo ve en pasados');

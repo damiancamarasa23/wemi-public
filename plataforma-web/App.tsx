@@ -68,13 +68,14 @@ export default function App() {
       decidirPaso();
     });
     const { data: sub } = supabase.auth.onAuthStateChange((evento) => {
-      if (evento === 'SIGNED_OUT') setFase('ingreso');
+      if (evento === 'SIGNED_OUT') { setQuienInvita(null); setEventoInvitado(null); setEventoDestacado(null); setFase('ingreso'); }
     });
     return () => sub.subscription.unsubscribe();
   }, [decidirPaso]);
 
   const salir = useCallback(async () => {
     await supabase.auth.signOut();
+    setQuienInvita(null); setEventoInvitado(null); setEventoDestacado(null);
     setFase('ingreso');
   }, []);
 

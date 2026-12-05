@@ -6,7 +6,7 @@ import { Icono } from '../iconos';
 import { Aviso, Boton, Cargando, textoError, useAncho } from '../ui';
 import { DelCirculo, EventoMio } from '../eventos';
 import { Descartado, Tarjeta } from './TarjetaEvento';
-import EventosPasados from './EventosPasados';
+import EventosPasados, { FinalizadosRecientes, Pasado } from './EventosPasados';
 
 type PropsGrupo = {
   titulo: string; ayuda?: string; lista: EventoMio[]; grande: boolean; nombre?: string; trabajando: string | null; delCirculo: DelCirculo[];
@@ -50,15 +50,16 @@ export default function MisEventos({ onIrAIntereses, aviso, nombre, destacado, o
   const [trabajando, setTrabajando] = useState<string | null>(null);
   const [deshacer, setDeshacer] = useState<{ id: string; titulo: string } | null>(null);
   const [delCirculo, setDelCirculo] = useState<DelCirculo[]>([]);
-  const [versionPasados, setVersionPasados] = useState(0);
+  const [pasados, setPasados] = useState<Pasado[]>([]);
 
   const cargar = useCallback(async () => {
     // Las dos consultas salen juntas. Si la del círculo falla, la lista de eventos igual se muestra.
-    const [{ data, error: e }, { data: c }] = await Promise.all([supabase.rpc('mis_eventos'), supabase.rpc('circulo_en_eventos')]);
+    const [{ data, error: e }, { data: c }, { data: p }] = await Promise.all([supabase.rpc('mis_eventos'), supabase.rpc('circulo_en_eventos'), supabase.rpc('mis_eventos_pasados')]);
     if (e) return setError(textoError(e));
     setError(null);
     setEventos((data ?? []) as EventoMio[]);
     setDelCirculo((c ?? []) as DelCirculo[]);
+    setPasados((p ?? []) as Pasado[]);
   }, []);
 
   useEffect(() => { cargar(); }, [cargar]);
@@ -86,7 +87,6 @@ export default function MisEventos({ onIrAIntereses, aviso, nombre, destacado, o
     const { error: e } = await supabase.rpc('finalizar_evento', { p_evento: ev.id });
     if (e) { setError(textoError(e)); return false; }
     await cargar();
-    setVersionPasados((v) => v + 1);
     onFeedback({ id: ev.id, titulo: ev.titulo });
     return true;
   }
@@ -115,6 +115,7 @@ export default function MisEventos({ onIrAIntereses, aviso, nombre, destacado, o
     return (
       <View style={{ gap: 14 }}>
         {aviso ? <Aviso tipo="ok" texto={aviso} /> : null}
+        <FinalizadosRecientes lista={pasados} onFeedback={onFeedback} />
         {error ? <Aviso texto={error} /> : null}
         {deshacer ? <Descartado titulo={deshacer.titulo} onDeshacer={deshacerDescarte} /> : null}
         <View style={{ alignItems: 'center', gap: 14, paddingVertical: 24, maxWidth: 560, alignSelf: 'center', width: '100%' }}>
@@ -127,7 +128,7 @@ export default function MisEventos({ onIrAIntereses, aviso, nombre, destacado, o
           </Text>
           <View style={{ width: '100%', maxWidth: 280 }}><Boton texto="Ver mis intereses" onPress={onIrAIntereses} /></View>
         </View>
-        <EventosPasados version={versionPasados} onFeedback={onFeedback} />
+        <EventosPasados lista={pasados} onFeedback={onFeedback} />
       </View>
     );
   }
@@ -135,6 +136,7 @@ export default function MisEventos({ onIrAIntereses, aviso, nombre, destacado, o
   return (
     <View style={{ gap: 24 }}>
       {aviso ? <Aviso tipo="ok" texto={aviso} /> : null}
+      <FinalizadosRecientes lista={pasados} onFeedback={onFeedback} />
       {error ? <Aviso texto={error} /> : null}
       {deshacer ? <Descartado titulo={deshacer.titulo} onDeshacer={deshacerDescarte} /> : null}
       {yaAnotadoDestacado ? <Aviso tipo="ok" texto={`Ya estás anotado en "${yaAnotadoDestacado.titulo}".`} /> : null}
@@ -142,7 +144,7 @@ export default function MisEventos({ onIrAIntereses, aviso, nombre, destacado, o
       <Grupo grande={grande} nombre={nombre} trabajando={trabajando} onResponder={responder} onEditar={onEditar} onCancelar={cancelarEvento} onFinalizar={finalizarEvento} onFeedback={onFeedback} delCirculo={delCirculo} titulo="Eventos a los que te sumaste" lista={anotados} />
       <Grupo grande={grande} nombre={nombre} trabajando={trabajando} onResponder={responder} onEditar={onEditar} onCancelar={cancelarEvento} onFinalizar={finalizarEvento} onFeedback={onFeedback} delCirculo={delCirculo} titulo="Te proponemos" ayuda="Coinciden con tus intereses. Decidinos si querés sumarte." lista={propuestos} />
       <Grupo grande={grande} nombre={nombre} trabajando={trabajando} onResponder={responder} onEditar={onEditar} onCancelar={cancelarEvento} onFinalizar={finalizarEvento} onFeedback={onFeedback} delCirculo={delCirculo} titulo="Eventos cancelados" ayuda="Se cancelaron. Podés quitarlos de tu lista." lista={cancelados} />
-      <EventosPasados version={versionPasados} onFeedback={onFeedback} />
+      <EventosPasados lista={pasados} onFeedback={onFeedback} />
     </View>
   );
 }
