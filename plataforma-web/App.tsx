@@ -114,16 +114,16 @@ export default function App() {
         contenido = <Motivacion onListo={() => setFase('intereses')} onSalir={salir} />;
         break;
       case 'intereses':
-        contenido = <Intereses onSalir={salir} onListo={() => setFase('ambiente')} />;
+        contenido = <Intereses onSalir={salir} onListo={() => setFase('ambiente')} onVolver={() => setFase('motivacion')} />;
         break;
       case 'ambiente':
-        contenido = <Ambiente onSalir={salir} onListo={() => setFase('social')} />;
+        contenido = <Ambiente onSalir={salir} onListo={() => setFase('social')} onVolver={() => setFase('intereses')} />;
         break;
       case 'social':
-        contenido = <EstiloSocial onSalir={salir} onListo={() => setFase('logistica')} />;
+        contenido = <EstiloSocial onSalir={salir} onListo={() => setFase('logistica')} onVolver={() => setFase('ambiente')} />;
         break;
       case 'logistica':
-        contenido = <Logistica onSalir={salir} onListo={() => setFase('home')} />;
+        contenido = <Logistica onSalir={salir} onListo={() => setFase('home')} onVolver={() => setFase('social')} />;
         break;
       case 'home':
         contenido = <Home eventoDestacado={eventoDestacado} onSalir={salir} onCompletarPerfil={() => decidirPaso(true)} />;

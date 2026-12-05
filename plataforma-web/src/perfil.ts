@@ -49,3 +49,24 @@ export function base64ABytes(b64: string): Uint8Array {
   }
   return salida.slice(0, o);
 }
+
+export type PerfilGuardado = {
+  motivacion: string[];
+  intereses: { interes: string; nivel: string | null }[];
+  respuestas: Record<string, unknown>;
+};
+
+/** Lo que la persona ya contestó en el registro (para mostrarlo marcado al volver a un paso). `null` mientras carga. */
+export function usePerfilGuardado(): PerfilGuardado | null {
+  const [perfil, setPerfil] = useState<PerfilGuardado | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    supabase.from('mi_perfil').select('motivacion,intereses,respuestas').maybeSingle().then(({ data }) => {
+      if (!vivo) return;
+      const d = data as Partial<PerfilGuardado> | null;
+      setPerfil({ motivacion: d?.motivacion ?? [], intereses: d?.intereses ?? [], respuestas: d?.respuestas ?? {} });
+    });
+    return () => { vivo = false; };
+  }, []);
+  return perfil;
+}

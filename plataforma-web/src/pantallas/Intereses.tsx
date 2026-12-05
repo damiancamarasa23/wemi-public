@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { supabase } from '../supabase';
+import { usePerfilGuardado } from '../perfil';
 import { ORDEN_GRUPOS } from '../datos';
 import { C } from '../theme';
-import { Aviso, Boton, Cargando, CampoTexto, Pantalla, useAncho, Progreso, Subtitulo, Titulo, textoError } from '../ui';
+import { Aviso, Cargando, PieRegistro, CampoTexto, Pantalla, useAncho, Progreso, Subtitulo, Titulo, textoError } from '../ui';
 
 export type Interes = { clave: string; nombre: string; grupo: string; orden: number };
 export type Nivel = 'habitual' | 'interesa' | 'no_interesa';
@@ -14,7 +15,8 @@ const OPCIONES: { clave: Nivel; texto: string }[] = [
   { clave: 'no_interesa', texto: 'No me interesa' },
 ];
 
-export default function Intereses({ onListo, onSalir }: { onListo: () => void; onSalir: () => void }) {
+export default function Intereses({ onListo, onSalir, onVolver }: { onListo: () => void; onSalir: () => void; onVolver: () => void }) {
+  const guardado = usePerfilGuardado();
   const [catalogo, setCatalogo] = useState<Interes[]>([]);
   const [niveles, setNiveles] = useState<Record<string, Nivel>>({});
   const [otroPlan, setOtroPlan] = useState('');
@@ -29,6 +31,17 @@ export default function Intereses({ onListo, onSalir }: { onListo: () => void; o
       else setCatalogo((data ?? []) as Interes[]);
     });
   }, []);
+
+  // Al volver a este paso, se muestra marcado lo que ya se había contestado (solo actividades que siguen en la lista).
+  useEffect(() => {
+    if (!guardado || catalogo.length === 0) return;
+    const claves = new Set(catalogo.map((i) => i.clave));
+    const previos: Record<string, Nivel> = {};
+    guardado.intereses.forEach((i) => { if (i.nivel && claves.has(i.interes)) previos[i.interes] = i.nivel as Nivel; });
+    setNiveles((a) => ({ ...previos, ...a }));
+    const extra = guardado.respuestas.plan_extra;
+    if (typeof extra === 'string') setOtroPlan((o) => o || extra);
+  }, [guardado, catalogo]);
 
   const lista = [...catalogo].sort((a, b) => ORDEN_GRUPOS.indexOf(a.grupo) - ORDEN_GRUPOS.indexOf(b.grupo) || a.orden - b.orden);
   const grande = useAncho();
@@ -57,7 +70,7 @@ export default function Intereses({ onListo, onSalir }: { onListo: () => void; o
     <Pantalla
       ancho="ancho"
       onSalir={onSalir}
-      pie={<Boton texto={total === 0 || faltan > 0 ? `Faltan ${faltan || ''}`.trim() : 'Continuar'} habilitado={total > 0 && faltan === 0} cargando={guardando} onPress={continuar} />}
+      pie={<PieRegistro texto={total === 0 || faltan > 0 ? `Faltan ${faltan || ''}`.trim() : 'Continuar'} habilitado={total > 0 && faltan === 0} cargando={guardando} onSeguir={continuar} onVolver={onVolver} />}
     >
       <Progreso n={3} />
       <Titulo>¿Qué te gusta hacer?</Titulo>

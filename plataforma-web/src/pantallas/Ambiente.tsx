@@ -1,15 +1,23 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { supabase } from '../supabase';
+import { usePerfilGuardado } from '../perfil';
 import { AMBIENTE } from '../datos';
 import { C } from '../theme';
 import { Icono } from '../iconos';
-import { Aviso, Boton, Pantalla, useAncho, Progreso, Subtitulo, Titulo, textoError } from '../ui';
+import { Aviso, Pantalla, PieRegistro, useAncho, Progreso, Subtitulo, Titulo, textoError } from '../ui';
 
-export default function Ambiente({ onListo, onSalir }: { onListo: () => void; onSalir: () => void }) {
+export default function Ambiente({ onListo, onSalir, onVolver }: { onListo: () => void; onSalir: () => void; onVolver: () => void }) {
+  const guardado = usePerfilGuardado();
   const grande = useAncho();
   const [sel, setSel] = useState<Record<string, string[]>>({});
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!guardado) return;
+    const previos: Record<string, string[]> = {};
+    AMBIENTE.forEach((q) => { const v = guardado.respuestas[q.pregunta]; if (Array.isArray(v)) previos[q.pregunta] = v.filter((x): x is string => typeof x === 'string'); });
+    setSel((a) => ({ ...previos, ...a }));
+  }, [guardado]);
   const [cargando, setCargando] = useState(false);
 
   function alternar(pregunta: string, clave: string) {
@@ -31,7 +39,7 @@ export default function Ambiente({ onListo, onSalir }: { onListo: () => void; on
   }
 
   return (
-    <Pantalla ancho="ancho" onSalir={onSalir} pie={<Boton texto="Continuar" onPress={seguir} cargando={cargando} />}>
+    <Pantalla ancho="ancho" onSalir={onSalir} pie={<PieRegistro onSeguir={seguir} cargando={cargando} onVolver={onVolver} />}>
       <Progreso n={4} />
       <Titulo>¿Qué ambiente te gusta?</Titulo>
       <Subtitulo>Tocá lo que te gusta. Si te gustan las dos, tocalas a las dos.</Subtitulo>

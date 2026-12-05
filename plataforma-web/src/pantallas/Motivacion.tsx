@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { ElegirMotivos } from '../motivos';
+import { usePerfilGuardado } from '../perfil';
 import { Aviso, Boton, Pantalla, Progreso, Subtitulo, Titulo, textoError } from '../ui';
 
 export default function Motivacion({ onListo, onSalir }: { onListo: () => void; onSalir: () => void }) {
+  const guardado = usePerfilGuardado();
   const [elegidos, setElegidos] = useState<string[]>([]);
+  useEffect(() => { if (guardado) setElegidos(guardado.motivacion); }, [guardado]);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 

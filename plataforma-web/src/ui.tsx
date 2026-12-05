@@ -149,6 +149,16 @@ export function Boton({ texto, onPress, habilitado = true, cargando = false, sec
   );
 }
 
+/** Pie de los pasos del registro: "Continuar" y, si hay un paso anterior, "Volver". */
+export function PieRegistro({ texto = 'Continuar', habilitado = true, cargando = false, onSeguir, onVolver }: { texto?: string; habilitado?: boolean; cargando?: boolean; onSeguir: () => void; onVolver?: () => void }) {
+  return (
+    <>
+      <Boton texto={texto} habilitado={habilitado} cargando={cargando} onPress={onSeguir} />
+      {onVolver ? <Boton texto="Volver" secundario onPress={onVolver} /> : null}
+    </>
+  );
+}
+
 export function Campo({ etiqueta, ayuda, prefijo, ...resto }: { etiqueta: string; ayuda?: string; prefijo?: string } & TextInputProps) {
   const [foco, setFoco] = useState(false);
   return (

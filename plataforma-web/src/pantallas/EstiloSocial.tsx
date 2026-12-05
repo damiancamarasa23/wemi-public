@@ -1,16 +1,26 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { supabase } from '../supabase';
+import { usePerfilGuardado } from '../perfil';
 import { ESTILO_SOCIAL as Q } from '../datos';
 import { Escala, Opciones } from '../preguntas';
-import { Aviso, Boton, Pantalla, Progreso, Titulo, textoError } from '../ui';
+import { Aviso, Pantalla, PieRegistro, Progreso, Titulo, textoError } from '../ui';
 
-export default function EstiloSocial({ onListo, onSalir }: { onListo: () => void; onSalir: () => void }) {
+export default function EstiloSocial({ onListo, onSalir, onVolver }: { onListo: () => void; onSalir: () => void; onVolver: () => void }) {
+  const guardado = usePerfilGuardado();
   const [sociable, setSociable] = useState<number | null>(null);
   const [desconocidos, setDesconocidos] = useState<number | null>(null);
   const [grupo, setGrupo] = useState<string[]>([]);
   const [encuentro, setEncuentro] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!guardado) return;
+    const r = guardado.respuestas;
+    if (typeof r[Q.sociable.pregunta] === 'number') setSociable(r[Q.sociable.pregunta] as number);
+    if (typeof r[Q.desconocidos.pregunta] === 'number') setDesconocidos(r[Q.desconocidos.pregunta] as number);
+    if (Array.isArray(r[Q.grupo.pregunta])) setGrupo((r[Q.grupo.pregunta] as unknown[]).filter((x): x is string => typeof x === 'string'));
+    if (typeof r[Q.encuentro.pregunta] === 'string') setEncuentro([r[Q.encuentro.pregunta] as string]);
+  }, [guardado]);
   const [cargando, setCargando] = useState(false);
 
   async function seguir() {
@@ -30,7 +40,7 @@ export default function EstiloSocial({ onListo, onSalir }: { onListo: () => void
   }
 
   return (
-    <Pantalla ancho="medio" onSalir={onSalir} pie={<Boton texto="Continuar" onPress={seguir} cargando={cargando} />}>
+    <Pantalla ancho="medio" onSalir={onSalir} pie={<PieRegistro onSeguir={seguir} cargando={cargando} onVolver={onVolver} />}>
       <Progreso n={5} />
       <Titulo>Tu estilo social</Titulo>
       <View style={{ gap: 28 }}>

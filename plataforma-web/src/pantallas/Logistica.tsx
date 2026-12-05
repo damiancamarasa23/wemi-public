@@ -1,15 +1,24 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { supabase } from '../supabase';
+import { usePerfilGuardado } from '../perfil';
 import { LOGISTICA as Q } from '../datos';
 import { Celda, Disponibilidad, Opciones } from '../preguntas';
-import { Aviso, Boton, Pantalla, Progreso, Titulo, textoError } from '../ui';
+import { Aviso, Pantalla, PieRegistro, Progreso, Titulo, textoError } from '../ui';
 
-export default function Logistica({ onListo, onSalir }: { onListo: () => void; onSalir: () => void }) {
+export default function Logistica({ onListo, onSalir, onVolver }: { onListo: () => void; onSalir: () => void; onVolver: () => void }) {
+  const guardado = usePerfilGuardado();
   const [mes, setMes] = useState<string[]>([]);
   const [rutina, setRutina] = useState<string[]>([]);
   const [disp, setDisp] = useState<Celda[]>([]);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!guardado) return;
+    const r = guardado.respuestas;
+    if (typeof r[Q.mes.pregunta] === 'string') setMes([r[Q.mes.pregunta] as string]);
+    if (typeof r[Q.rutina.pregunta] === 'string') setRutina([r[Q.rutina.pregunta] as string]);
+    if (Array.isArray(r[Q.disponibilidad.pregunta])) setDisp(r[Q.disponibilidad.pregunta] as Celda[]);
+  }, [guardado]);
   const [cargando, setCargando] = useState(false);
 
   async function seguir() {
@@ -27,7 +36,7 @@ export default function Logistica({ onListo, onSalir }: { onListo: () => void; o
   }
 
   return (
-    <Pantalla ancho="medio" onSalir={onSalir} pie={<Boton texto="Continuar" onPress={seguir} cargando={cargando} />}>
+    <Pantalla ancho="medio" onSalir={onSalir} pie={<PieRegistro onSeguir={seguir} cargando={cargando} onVolver={onVolver} />}>
       <Progreso n={6} />
       <Titulo>Logística y recurrencia</Titulo>
       <View style={{ gap: 28 }}>
