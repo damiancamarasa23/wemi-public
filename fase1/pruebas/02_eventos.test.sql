@@ -46,9 +46,9 @@ begin
   perform pg_temp.admin();
   insert into auth.users (id, phone) values ('dddddddd-0000-0000-0000-000000000004', '5491100000004'), ('eeeeeeee-0000-0000-0000-000000000005', '5491100000005');
   perform pg_temp.como('dddddddd-0000-0000-0000-000000000004'); perform public.crear_usuario('Dani','D','+5491100000004','35-44','AR','CABA','X',true);
-  perform pg_temp.intereses(array['juntada_amigos']); perform public.responder_evento(ev, 'me_anoto');      -- 3 de 3
+  perform pg_temp.intereses(array['juntada_amigos']); perform public.registrar_invitacion_evento(ev); perform public.responder_evento(ev, 'me_anoto');      -- 3 de 3
   perform pg_temp.como('eeeeeeee-0000-0000-0000-000000000005'); perform public.crear_usuario('Eva','E','+5491100000005','35-44','AR','CABA','X',true);
-  perform pg_temp.intereses(array['juntada_amigos']);
+  perform pg_temp.intereses(array['juntada_amigos']); perform public.registrar_invitacion_evento(ev);
   perform pg_temp.falla(format($q$ select public.responder_evento('%s','me_anoto') $q$, ev), 'completo');
   perform public.responder_evento(ev, 'no_me_interesa');
   perform pg_temp.ok(not exists (select 1 from public.mis_eventos() where id = ev), 'un evento descartado desaparece');

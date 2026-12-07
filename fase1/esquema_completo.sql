@@ -1,9 +1,9 @@
 -- ============================================================
--- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 32 ya aplicados)
+-- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 33 ya aplicados)
 --
 -- SOLO PARA UN PROYECTO NUEVO Y VACÍO DE SUPABASE (por ejemplo, el de producción).
 --   * Pegarlo entero en el SQL Editor y ejecutarlo UNA vez. No es re-ejecutable.
---   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 32).
+--   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 33).
 --   * Incluye: tablas, funciones, permisos, seguridad por filas, catálogo de intereses y preguntas, y el espacio
 --     privado de fotos. No incluye eventos de prueba (08 y 10), que son opcionales.
 --   * Después: Authentication > Providers > Phone: activar, y apagar "Enable phone confirmations".
@@ -164,28 +164,29 @@ begin
      and e.activo and e.cancelado_en is null
      and (e.fecha_inicio is null and e.fecha_fin is null
           or coalesce(e.fecha_fin, e.fecha_inicio)::date >= (now() at time zone 'America/Argentina/Buenos_Aires')::date)
-     and (e.creado_por is null or e.creado_por = v_uid
-          or exists (select 1 from public.evento_invitaciones ei where ei.evento_id = e.id and ei.usuario_id = v_uid))
+     and public.puede_ver_evento(e.id, v_uid)
    order by u.nombre, u.apellido;
 end $$;
 
-CREATE FUNCTION public.crear_evento(p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric) RETURNS uuid
+CREATE FUNCTION public.crear_evento(p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric, p_visibilidad text DEFAULT 'invitados'::text) RETURNS uuid
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
     AS $$
-declare v_uid uuid := auth.uid(); v_pais text; v_id uuid; d record;
+declare v_uid uuid := auth.uid(); v_pais text; v_id uuid; d record; v_vis text := coalesce(p_visibilidad, 'invitados');
 begin
   if v_uid is null then raise exception 'No autenticado'; end if;
   select u.pais into v_pais from public.usuarios u where u.id = v_uid;
   if v_pais is null then raise exception 'Usuario sin registro completo'; end if;
 
+  if v_vis not in ('todo_wemi', 'circulo_de_circulo', 'circulo', 'invitados') then raise exception 'Elegí quién puede ver el evento'; end if;
+
   select * into d from public.validar_datos_evento(v_pais, p_titulo, p_descripcion, p_fecha, p_hora_inicio, p_hora_fin,
                                                    p_lugar, p_categorias, p_aforo, p_ambiente, p_cosas, p_precio);
 
   insert into public.eventos (titulo, descripcion, pais, fecha_inicio, fecha_fin, con_hora, lugar, precio_texto, precio,
-                              aforo, ambiente, cosas_a_saber, origen, creado_por)
+                              aforo, ambiente, cosas_a_saber, origen, creado_por, visibilidad)
   values (d.titulo, d.descripcion, v_pais, d.inicio, d.fin, p_hora_inicio is not null, d.lugar, d.precio_texto, p_precio,
-          p_aforo, d.ambiente, d.cosas, 'propio', v_uid)
+          p_aforo, d.ambiente, d.cosas, 'propio', v_uid, v_vis)
   returning id into v_id;
 
   insert into public.evento_intereses (evento_id, interes) select v_id, c from unnest(d.categorias) c;
@@ -216,11 +217,11 @@ begin
           p_pais, trim(p_provincia), trim(p_localidad), now());
 end $$;
 
-CREATE FUNCTION public.editar_evento(p_evento uuid, p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric) RETURNS void
+CREATE FUNCTION public.editar_evento(p_evento uuid, p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric, p_visibilidad text DEFAULT NULL::text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
     AS $$
-declare v_uid uuid := auth.uid(); v_ev public.eventos%rowtype; v_n integer; d record;
+declare v_uid uuid := auth.uid(); v_ev public.eventos%rowtype; v_n integer; d record; v_vis text;
 begin
   if v_uid is null then raise exception 'No autenticado'; end if;
   select * into v_ev from public.eventos e where e.id = p_evento and e.activo;
@@ -228,6 +229,9 @@ begin
   if v_ev.creado_por is distinct from v_uid or v_ev.origen <> 'propio' then raise exception 'Solo quien creó el evento puede modificarlo'; end if;
   if v_ev.cancelado_en is not null then raise exception 'El evento está cancelado'; end if;
   if v_ev.finalizado_en is not null then raise exception 'El evento ya finalizó'; end if;
+
+  v_vis := coalesce(p_visibilidad, v_ev.visibilidad);
+  if v_vis not in ('todo_wemi', 'circulo_de_circulo', 'circulo', 'invitados') then raise exception 'Elegí quién puede ver el evento'; end if;
 
   select * into d from public.validar_datos_evento(v_ev.pais, p_titulo, p_descripcion, p_fecha, p_hora_inicio, p_hora_fin,
                                                    p_lugar, p_categorias, p_aforo, p_ambiente, p_cosas, p_precio);
@@ -242,11 +246,19 @@ begin
 
   update public.eventos set titulo = d.titulo, descripcion = d.descripcion, fecha_inicio = d.inicio, fecha_fin = d.fin,
          con_hora = p_hora_inicio is not null, lugar = d.lugar, precio_texto = d.precio_texto, precio = p_precio,
-         aforo = p_aforo, ambiente = d.ambiente, cosas_a_saber = d.cosas
+         visibilidad = v_vis, aforo = p_aforo, ambiente = d.ambiente, cosas_a_saber = d.cosas
    where id = p_evento;
   delete from public.evento_intereses where evento_id = p_evento;
   insert into public.evento_intereses (evento_id, interes) select p_evento, c from unnest(d.categorias) c;
 end $$;
+
+CREATE FUNCTION public.en_circulo(p_a uuid, p_b uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  select exists (select 1 from public.circulo_vinculos v
+                  where v.estado = 'aceptado' and v.usuario_a = least(p_a, p_b) and v.usuario_b = greatest(p_a, p_b));
+$$;
 
 CREATE FUNCTION public.esta_anotada(p_evento uuid, p_usuario uuid) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
@@ -294,7 +306,7 @@ begin
     'hora_inicio', case when e.con_hora then to_char(e.fecha_inicio, 'HH24:MI') end,
     'hora_fin', case when e.fecha_fin is not null then to_char(e.fecha_fin, 'HH24:MI') end,
     'categorias', coalesce((select jsonb_agg(ei.interes) from public.evento_intereses ei where ei.evento_id = e.id), '[]'::jsonb),
-    'aforo', e.aforo, 'ambiente', e.ambiente, 'cosas', to_jsonb(e.cosas_a_saber), 'precio', e.precio, 'anotados', v_n);
+    'aforo', e.aforo, 'ambiente', e.ambiente, 'cosas', to_jsonb(e.cosas_a_saber), 'precio', e.precio, 'anotados', v_n, 'visibilidad', e.visibilidad);
 end $$;
 
 CREATE FUNCTION public.evento_para_feedback(p_evento uuid) RETURNS TABLE(titulo text, organizador text, asistio boolean, puntaje smallint, comentario text)
@@ -568,11 +580,15 @@ begin
     union select ei.evento_id from public.evento_intereses ei
            join public.eventos ev on ev.id = ei.evento_id
           where ei.interes in (select interes from mios)
-            and ev.creado_por is null
+            and (ev.creado_por is null or (ev.visibilidad = 'todo_wemi' and ev.pais = v_pais))
+    union select ev.id from public.eventos ev
+           where ev.creado_por is not null and ev.activo and ev.finalizado_en is null and ev.pais = v_pais
+             and ev.visibilidad in ('circulo', 'circulo_de_circulo') and public.puede_ver_evento(ev.id, v_uid)
   ),
   base as (
     select e.*,
            exists (select 1 from inv where inv.evento_id = e.id) as fue_invitado,
+           (e.creado_por is not null and e.visibilidad in ('circulo', 'circulo_de_circulo')) as por_circulo,
            coalesce(r.respuesta, 'pendiente') as resp_actual,
            coalesce((select array_agg(i.nombre order by i.orden)
                        from public.evento_intereses ei
@@ -605,7 +621,7 @@ begin
          false as finalizado
     from base b
    where (b.cancelado_en is null
-          and (b.resp_actual = 'me_anoto' or (b.resp_actual = 'pendiente' and (cardinality(b.coincide) > 0 or b.fue_invitado))))
+          and (b.resp_actual = 'me_anoto' or (b.resp_actual = 'pendiente' and (cardinality(b.coincide) > 0 or b.fue_invitado or b.por_circulo))))
       or (b.cancelado_en is not null
           and (b.resp_actual = 'me_anoto' or (b.resp_actual = 'pendiente' and b.fue_invitado)))
    order by (b.cancelado_en is not null) asc,
@@ -689,8 +705,7 @@ begin
     from public.eventos e
     join public.usuarios o on o.id = e.creado_por
    where e.id = p_evento and e.activo
-     and (e.creado_por = v_uid
-          or exists (select 1 from public.evento_invitaciones ei where ei.evento_id = e.id and ei.usuario_id = v_uid));
+     and public.puede_ver_evento(e.id, v_uid);
 end $$;
 
 CREATE FUNCTION public.participantes_para_feedback(p_evento uuid) RETURNS TABLE(usuario_id uuid, nombre text, apellido text, celular text, respondio boolean, asistio boolean, puntaje smallint, comentario text)
@@ -713,6 +728,24 @@ begin
    where u.id <> v_uid and public.esta_anotada(p_evento, u.id)
    order by u.nombre, u.apellido;
 end $$;
+
+CREATE FUNCTION public.puede_ver_evento(p_evento uuid, p_usuario uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  select exists (
+    select 1 from public.eventos e
+     where e.id = p_evento and e.activo
+       and (e.creado_por is null
+            or e.creado_por = p_usuario
+            or exists (select 1 from public.evento_invitaciones ei where ei.evento_id = e.id and ei.usuario_id = p_usuario)
+            or (e.visibilidad = 'todo_wemi' and e.pais = (select u.pais from public.usuarios u where u.id = p_usuario))
+            or (e.visibilidad in ('circulo', 'circulo_de_circulo') and public.en_circulo(e.creado_por, p_usuario))
+            or (e.visibilidad = 'circulo_de_circulo'
+                and exists (select 1 from public.circulo_vinculos v
+                             where v.estado = 'aceptado' and e.creado_por in (v.usuario_a, v.usuario_b)
+                               and public.en_circulo(case when v.usuario_a = e.creado_por then v.usuario_b else v.usuario_a end, p_usuario)))));
+$$;
 
 CREATE FUNCTION public.registrar_invitacion(p_codigo text) RETURNS text
     LANGUAGE plpgsql SECURITY DEFINER
@@ -768,6 +801,7 @@ begin
   end if;
   select e.aforo, e.cancelado_en is not null, e.finalizado_en is not null into v_aforo, v_cancelado, v_finalizado from public.eventos e where e.id = p_evento and e.activo;
   if not found then raise exception 'El evento no existe'; end if;
+  if p_respuesta = 'me_anoto' and not public.puede_ver_evento(p_evento, v_uid) then raise exception 'Este evento no está abierto para vos'; end if;
   if v_cancelado and p_respuesta = 'me_anoto' then raise exception 'El evento fue cancelado'; end if;
   if v_finalizado and p_respuesta in ('me_anoto', 'pendiente') then raise exception 'El evento ya finalizó'; end if;
 
@@ -1037,6 +1071,7 @@ CREATE TABLE public.eventos (
     cancelado_en timestamp with time zone,
     cancelado_motivo text,
     finalizado_en timestamp with time zone,
+    visibilidad text DEFAULT 'invitados'::text NOT NULL,
     CONSTRAINT eventos_aforo_check CHECK (((aforo IS NULL) OR ((aforo >= 2) AND (aforo <= 100000)))),
     CONSTRAINT eventos_cancelado_motivo_check CHECK (((cancelado_motivo IS NULL) OR (char_length(cancelado_motivo) <= 300))),
     CONSTRAINT eventos_check CHECK (((fecha_fin IS NULL) OR (fecha_inicio IS NULL) OR (fecha_fin >= fecha_inicio))),
@@ -1046,7 +1081,8 @@ CREATE TABLE public.eventos (
     CONSTRAINT eventos_pais_check CHECK ((pais = ANY (ARRAY['AR'::text, 'ES'::text]))),
     CONSTRAINT eventos_precio_check CHECK (((precio IS NULL) OR (precio >= (0)::numeric))),
     CONSTRAINT eventos_titulo_check CHECK (((char_length(btrim(titulo)) >= 1) AND (char_length(btrim(titulo)) <= 200))),
-    CONSTRAINT eventos_url_check CHECK (((url IS NULL) OR (url ~ '^https?://'::text)))
+    CONSTRAINT eventos_url_check CHECK (((url IS NULL) OR (url ~ '^https?://'::text))),
+    CONSTRAINT eventos_visibilidad_check CHECK ((visibilidad = ANY (ARRAY['todo_wemi'::text, 'circulo_de_circulo'::text, 'circulo'::text, 'invitados'::text])))
 );
 
 CREATE TABLE public.intereses (
@@ -1441,9 +1477,10 @@ revoke all on function public.asistentes_para_conectar(p_evento uuid) from publi
 revoke all on function public.cancelar_evento(p_evento uuid, p_motivo text) from public, anon, authenticated;
 revoke all on function public.celular_registrado(p_celular text) from public, anon, authenticated;
 revoke all on function public.circulo_en_eventos() from public, anon, authenticated;
-revoke all on function public.crear_evento(p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric) from public, anon, authenticated;
+revoke all on function public.crear_evento(p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric, p_visibilidad text) from public, anon, authenticated;
 revoke all on function public.crear_usuario(p_nombre text, p_apellido text, p_celular text, p_rango_etario rango_etario, p_pais text, p_provincia text, p_localidad text, p_acepta boolean) from public, anon, authenticated;
-revoke all on function public.editar_evento(p_evento uuid, p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric) from public, anon, authenticated;
+revoke all on function public.editar_evento(p_evento uuid, p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric, p_visibilidad text) from public, anon, authenticated;
+revoke all on function public.en_circulo(p_a uuid, p_b uuid) from public, anon, authenticated;
 revoke all on function public.esta_anotada(p_evento uuid, p_usuario uuid) from public, anon, authenticated;
 revoke all on function public.evento_editable(p_evento uuid) from public, anon, authenticated;
 revoke all on function public.evento_para_feedback(p_evento uuid) from public, anon, authenticated;
@@ -1463,6 +1500,7 @@ revoke all on function public.nombre_de_quien_invita(p_codigo text) from public,
 revoke all on function public.obtener_codigo_invitacion() from public, anon, authenticated;
 revoke all on function public.organizador_del_evento(p_evento uuid) from public, anon, authenticated;
 revoke all on function public.participantes_para_feedback(p_evento uuid) from public, anon, authenticated;
+revoke all on function public.puede_ver_evento(p_evento uuid, p_usuario uuid) from public, anon, authenticated;
 revoke all on function public.registrar_invitacion(p_codigo text) from public, anon, authenticated;
 revoke all on function public.registrar_invitacion_evento(p_evento uuid) from public, anon, authenticated;
 revoke all on function public.responder_evento(p_evento uuid, p_respuesta text) from public, anon, authenticated;
@@ -1475,9 +1513,9 @@ grant execute on function public.asistentes_para_conectar(p_evento uuid) to auth
 grant execute on function public.cancelar_evento(p_evento uuid, p_motivo text) to authenticated;
 grant execute on function public.celular_registrado(p_celular text) to anon, authenticated;
 grant execute on function public.circulo_en_eventos() to authenticated;
-grant execute on function public.crear_evento(p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric) to authenticated;
+grant execute on function public.crear_evento(p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric, p_visibilidad text) to authenticated;
 grant execute on function public.crear_usuario(p_nombre text, p_apellido text, p_celular text, p_rango_etario rango_etario, p_pais text, p_provincia text, p_localidad text, p_acepta boolean) to authenticated;
-grant execute on function public.editar_evento(p_evento uuid, p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric) to authenticated;
+grant execute on function public.editar_evento(p_evento uuid, p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric, p_visibilidad text) to authenticated;
 grant execute on function public.etiquetas_validas(e jsonb) to anon, authenticated;
 grant execute on function public.evento_editable(p_evento uuid) to authenticated;
 grant execute on function public.evento_para_feedback(p_evento uuid) to authenticated;

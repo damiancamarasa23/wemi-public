@@ -34,6 +34,13 @@ function Opcion({ clave, texto, activa, onPress, alto = 84, rol = 'checkbox' }: 
   );
 }
 
+const VISIBILIDADES = [
+  { clave: 'todo_wemi', titulo: 'Todo Wemi', texto: 'Lo ve cualquier persona de Wemi de tu país a la que le interese algo de lo que elegiste.' },
+  { clave: 'circulo_de_circulo', titulo: 'Wemigos de wemigos', texto: 'Lo ven tus wemigos y los wemigos de cada uno de ellos.' },
+  { clave: 'circulo', titulo: 'Tus wemigos', texto: 'Lo ven las personas de tu círculo.' },
+  { clave: 'invitados', titulo: 'Solo amigos por invitación', texto: 'Lo ven únicamente las personas a las que invites con el link.' },
+];
+
 export default function CrearEvento({ pais, nombre, onVerEventos, onOtro, editarId }: {
   pais?: string; nombre?: string; onVerEventos: (aviso?: string) => void; onOtro: () => void;
   /** si viene, el formulario edita ese evento en lugar de crear uno nuevo */
@@ -58,6 +65,7 @@ export default function CrearEvento({ pais, nombre, onVerEventos, onOtro, editar
   const [creado, setCreado] = useState<DatosCompartir | null>(null);
   const [cargandoEdicion, setCargandoEdicion] = useState(!!editarId);
   const [anotadosPrevios, setAnotadosPrevios] = useState(0);
+  const [visibilidad, setVisibilidad] = useState<string>('invitados');
 
   useEffect(() => {
     supabase.from('intereses').select('clave,nombre,grupo,orden').order('orden').then(({ data, error: e }) => {
@@ -74,7 +82,7 @@ export default function CrearEvento({ pais, nombre, onVerEventos, onOtro, editar
       if (e || !data) return setError(e ? textoError(e) : 'No se pudo cargar el evento.');
       const d = data as {
         titulo: string; descripcion: string; lugar: string; fecha: string; hora_inicio: string | null; hora_fin: string | null;
-        categorias: string[]; aforo: number | null; ambiente: Record<string, string[]> | null; cosas: string[]; precio: number | null; anotados: number;
+        categorias: string[]; aforo: number | null; ambiente: Record<string, string[]> | null; cosas: string[]; precio: number | null; anotados: number; visibilidad?: string;
       };
       setTitulo(d.titulo); setDescripcion(d.descripcion ?? ''); setLugar(d.lugar ?? ''); setFecha(d.fecha);
       setHoraIni(d.hora_inicio ?? ''); setHoraFin(d.hora_fin ?? '');
@@ -83,6 +91,7 @@ export default function CrearEvento({ pais, nombre, onVerEventos, onOtro, editar
       if (d.precio === 0) { setGratis(true); setPrecio(''); }
       else if (d.precio !== null) setPrecio(String(d.precio).replace(/\.00$/, '').replace('.', ','));
       setAnotadosPrevios(d.anotados);
+      if (d.visibilidad) setVisibilidad(d.visibilidad);
     });
   }, [editarId]);
 
@@ -127,7 +136,7 @@ export default function CrearEvento({ pais, nombre, onVerEventos, onOtro, editar
       p_titulo: titulo.trim(), p_descripcion: descripcion.trim(), p_fecha: fecha,
       p_hora_inicio: horaIni || null, p_hora_fin: horaFin || null, p_lugar: lugar.trim(),
       p_categorias: categorias, p_aforo: nAforo, p_ambiente: Object.keys(amb).length > 0 ? amb : null,
-      p_cosas: cosas, p_precio: nPrecio,
+      p_cosas: cosas, p_precio: nPrecio, p_visibilidad: visibilidad,
     };
     if (editarId) {
       const { error: eEd } = await supabase.rpc('editar_evento', { p_evento: editarId, ...datos });
@@ -194,7 +203,7 @@ export default function CrearEvento({ pais, nombre, onVerEventos, onOtro, editar
         </View>
       </Seccion>
 
-      <Seccion titulo="Categorías" ayuda="Elegí todas las que describan el plan. Tu evento lo ven solo las personas a las que invites con el link.">
+      <Seccion titulo="Categorías" ayuda="Elegí todas las que describan el plan.">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {listaCategorias.map((c) => (
             <View key={c.clave} style={{ width: colCat, flexDirection: 'row' }}>
@@ -235,6 +244,26 @@ export default function CrearEvento({ pais, nombre, onVerEventos, onOtro, editar
             <CampoTexto etiqueta={`Precio por persona, en ${moneda}`} value={gratis ? '' : precio} onChangeText={(t) => setPrecio(t.replace(/[^\d.,]/g, '').slice(0, 12))} keyboardType="decimal-pad" placeholder={gratis ? 'Gratis' : 'Sin definir'} ayuda="Dejalo vacío si no está definido." />
             <Casilla marcada={gratis} onCambio={setGratis} texto="Es gratis" />
           </View>
+        </View>
+      </Seccion>
+
+      <Seccion titulo="¿Quién puede ver este evento y sumarse?" ayuda="Siempre vas a poder invitar a quien quieras con el link, sin importar lo que elijas.">
+        <View style={{ gap: 10 }}>
+          {VISIBILIDADES.map((o) => {
+            const activa = visibilidad === o.clave;
+            return (
+              <Pressable key={o.clave} onPress={() => setVisibilidad(o.clave)} accessibilityRole="radio" accessibilityState={{ checked: activa }}
+                style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 14, borderRadius: 14, borderWidth: 1.5, borderColor: activa ? C.acc : C.line, backgroundColor: activa ? C.soft : C.white }}>
+                <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: activa ? C.acc : C.border, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+                  {activa ? <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.acc }} /> : null}
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ fontSize: 16, fontWeight: '700', color: C.ink }}>{o.titulo}</Text>
+                  <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>{o.texto}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
       </Seccion>
 
