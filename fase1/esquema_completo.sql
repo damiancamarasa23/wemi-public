@@ -1,9 +1,9 @@
 -- ============================================================
--- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 37 ya aplicados)
+-- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 38 ya aplicados)
 --
 -- SOLO PARA UN PROYECTO NUEVO Y VACÍO DE SUPABASE (por ejemplo, el de producción).
 --   * Pegarlo entero en el SQL Editor y ejecutarlo UNA vez. No es re-ejecutable.
---   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 37).
+--   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 38).
 --   * Incluye: tablas, funciones, permisos, seguridad por filas, catálogo de intereses y preguntas, y el espacio
 --     privado de fotos. No incluye eventos de prueba (08 y 10), que son opcionales.
 --   * Después: Authentication > Providers > Phone: activar, y apagar "Enable phone confirmations".
@@ -573,6 +573,37 @@ begin
       join public.usuarios u on u.id = case when v.usuario_a = v_uid then v.usuario_b else v.usuario_a end
      where v.estado = 'aceptado' and v_uid in (v.usuario_a, v.usuario_b)
      order by u.nombre, u.apellido;
+end $$;
+
+CREATE FUNCTION public.mi_circulo_con_intereses() RETURNS TABLE(usuario_id uuid, nombre text, apellido text, desde timestamp with time zone, en_comun text[])
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'No autenticado'; end if;
+  return query
+  with mios as (
+    select pi.interes from public.perfil_intereses pi
+     where pi.usuario_id = v_uid and pi.nivel <> 'no_interesa'
+       and pi.guardado_en = (select max(x.guardado_en) from public.perfil_intereses x where x.usuario_id = v_uid)
+  ), gente as (
+    select u.id as uid, u.nombre, u.apellido, v.respondido_en
+      from public.circulo_vinculos v
+      join public.usuarios u on u.id = case when v.usuario_a = v_uid then v.usuario_b else v.usuario_a end
+     where v.estado = 'aceptado' and v_uid in (v.usuario_a, v.usuario_b)
+  )
+  select g.uid, g.nombre, g.apellido, g.respondido_en,
+         coalesce((
+           select array_agg(i.nombre order by i.orden, i.nombre)
+             from public.perfil_intereses pi
+             join mios m on m.interes = pi.interes
+             join public.intereses i on i.clave = pi.interes and i.activo
+            where pi.usuario_id = g.uid and pi.nivel <> 'no_interesa'
+              and pi.guardado_en = (select max(x.guardado_en) from public.perfil_intereses x where x.usuario_id = g.uid)
+         ), '{}'::text[])
+    from gente g
+   order by g.nombre, g.apellido;
 end $$;
 
 CREATE FUNCTION public.mis_eventos() RETURNS TABLE(id uuid, titulo text, descripcion text, fecha_inicio timestamp without time zone, fecha_fin timestamp without time zone, con_hora boolean, lugar text, direccion text, barrio text, precio_texto text, url text, origen text, estado text, intereses text[], anotados integer, aforo integer, ambiente jsonb, cosas_a_saber text[], categorias text[], es_mio boolean, invitado boolean, cancelado boolean, cancelado_motivo text, finalizado boolean, visibilidad text, mi_participacion text)
@@ -1579,6 +1610,7 @@ revoke all on function public.guardar_respuestas(p_respuestas jsonb) from public
 revoke all on function public.invitaciones_pendientes() from public, anon, authenticated;
 revoke all on function public.marcar_registro_simplificado() from public, anon, authenticated;
 revoke all on function public.mi_circulo() from public, anon, authenticated;
+revoke all on function public.mi_circulo_con_intereses() from public, anon, authenticated;
 revoke all on function public.mis_eventos() from public, anon, authenticated;
 revoke all on function public.mis_eventos_pasados() from public, anon, authenticated;
 revoke all on function public.nivel_participacion(p_evento uuid, p_usuario uuid) from public, anon, authenticated;
@@ -1619,6 +1651,7 @@ grant execute on function public.guardar_respuestas(p_respuestas jsonb) to authe
 grant execute on function public.invitaciones_pendientes() to authenticated;
 grant execute on function public.marcar_registro_simplificado() to authenticated;
 grant execute on function public.mi_circulo() to authenticated;
+grant execute on function public.mi_circulo_con_intereses() to authenticated;
 grant execute on function public.mis_eventos() to authenticated;
 grant execute on function public.mis_eventos_pasados() to authenticated;
 grant execute on function public.nombre_de_quien_invita(p_codigo text) to anon, authenticated;

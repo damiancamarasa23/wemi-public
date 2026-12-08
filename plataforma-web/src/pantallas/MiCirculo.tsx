@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { supabase } from '../supabase';
 import { Avatar } from '../avatar';
 import { C, FUENTE } from '../theme';
@@ -7,7 +7,39 @@ import { Icono } from '../iconos';
 import { Aviso, Boton, Cargando, textoError, useAncho } from '../ui';
 import { abrirWhatsApp, linkInvitacion } from '../compartir';
 
-type Persona = { usuario_id: string; nombre: string; apellido: string };
+type Persona = { usuario_id: string; nombre: string; apellido: string; en_comun: string[] };
+
+const MAXIMO_VISIBLE = 3;
+
+/** Una persona del círculo, con los intereses que tienen en común (3 a la vista, el resto con "Ver más"). */
+function TarjetaPersona({ p, grande }: { p: Persona; grande: boolean }) {
+  const [todos, setTodos] = useState(false);
+  const comunes = p.en_comun ?? [];
+  const visibles = todos ? comunes : comunes.slice(0, MAXIMO_VISIBLE);
+  const resto = comunes.length - MAXIMO_VISIBLE;
+  return (
+    <View style={{ width: grande ? '49%' : '100%', flexDirection: 'row', alignItems: 'flex-start', gap: 14, backgroundColor: C.white, borderWidth: 1.5, borderColor: C.line, borderRadius: 16, padding: 14 }}>
+      <Avatar url={null} nombre={p.nombre} apellido={p.apellido} tam={48} />
+      <View style={{ flex: 1, gap: 6, minHeight: 48, justifyContent: 'center' }}>
+        <Text numberOfLines={1} style={{ fontSize: 17, fontWeight: '600', color: C.ink }}>{`${p.nombre} ${p.apellido}`.trim()}</Text>
+        {comunes.length > 0 ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+            {visibles.map((n) => (
+              <View key={n} style={{ backgroundColor: C.soft, borderRadius: 999, paddingVertical: 3, paddingHorizontal: 10 }}>
+                <Text style={{ fontSize: 13, lineHeight: 18, color: C.accTxt, fontWeight: '600' }}>{n}</Text>
+              </View>
+            ))}
+            {resto > 0 ? (
+              <Pressable onPress={() => setTodos((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: todos }} style={{ minHeight: 28, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: C.acc, textDecorationLine: 'underline' }}>{todos ? 'Ver menos' : `Ver ${resto} más`}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
 
 function invitarPorWhatsApp(codigo: string, nombre?: string) {
   const quien = nombre ? `Soy ${nombre}. ` : '';
@@ -21,7 +53,7 @@ export default function MiCirculo({ nombre, version }: { nombre?: string; versio
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.rpc('mi_circulo').then(({ data, error: e }) => {
+    supabase.rpc('mi_circulo_con_intereses').then(({ data, error: e }) => {
       if (e) setError(textoError(e));
       else { setError(null); setGente((data ?? []) as Persona[]); }
     });
@@ -68,13 +100,8 @@ export default function MiCirculo({ nombre, version }: { nombre?: string; versio
           <Text accessibilityRole="header" style={{ fontFamily: FUENTE.titulo, fontSize: 20, fontWeight: '700', color: C.ink }}>
             {gente.length === 1 ? 'Tu círculo: 1 persona' : `Tu círculo: ${gente.length} personas`}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' }}>
-            {gente.map((p) => (
-              <View key={p.usuario_id} style={{ width: grande ? '49%' : '100%', flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.white, borderWidth: 1.5, borderColor: C.line, borderRadius: 16, padding: 14 }}>
-                <Avatar url={null} nombre={p.nombre} apellido={p.apellido} tam={48} />
-                <Text numberOfLines={1} style={{ flex: 1, fontSize: 17, fontWeight: '600', color: C.ink }}>{`${p.nombre} ${p.apellido}`.trim()}</Text>
-              </View>
-            ))}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            {gente.map((p) => <TarjetaPersona key={p.usuario_id} p={p} grande={grande} />)}
           </View>
         </View>
       )}
