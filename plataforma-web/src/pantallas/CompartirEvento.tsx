@@ -76,9 +76,6 @@ export default function CompartirEvento({ evento, nombre }: { evento: DatosCompa
           </View>
         )
       ) : null}
-      <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>
-        Con "Invitar a Wemigos" se abre WhatsApp directo con cada persona; con "Compartir por WhatsApp" elegís vos a quién mandarlo. Quien abre el link crea su cuenta (si no la tiene) y después decide si se anota. Si la persona se registra con tu link, también te queda la invitación a tu círculo.
-      </Text>
       {error ? <Aviso texto={error} /> : null}
     </View>
   );
