@@ -26,6 +26,7 @@ begin
   -- con "No asistí" desaparece; con "Asistí" muestra el puntaje
   perform public.guardar_feedback(ev, true, 4, 'ok');
   perform pg_temp.ok((select mi_puntaje from public.mis_eventos_pasados() where id = ev) = 4, 'muestra mi puntaje');
+  perform pg_temp.admin(); delete from public.evento_feedback where evento_id = ev; perform pg_temp.como(C);
   perform public.guardar_feedback(ev, false, null, null);
   perform pg_temp.ok(not exists (select 1 from public.mis_eventos_pasados() where id = ev), 'No asistí lo saca');
 

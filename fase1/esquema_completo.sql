@@ -1,9 +1,9 @@
 -- ============================================================
--- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 34 ya aplicados)
+-- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 35 ya aplicados)
 --
 -- SOLO PARA UN PROYECTO NUEVO Y VACÍO DE SUPABASE (por ejemplo, el de producción).
 --   * Pegarlo entero en el SQL Editor y ejecutarlo UNA vez. No es re-ejecutable.
---   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 34).
+--   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 35).
 --   * Incluye: tablas, funciones, permisos, seguridad por filas, catálogo de intereses y preguntas, y el espacio
 --     privado de fotos. No incluye eventos de prueba (08 y 10), que son opcionales.
 --   * Después: Authentication > Providers > Phone: activar, y apagar "Enable phone confirmations".
@@ -384,6 +384,9 @@ begin
      or not public.esta_anotada(p_evento, v_uid) then
     raise exception 'No podés dar feedback sobre este evento';
   end if;
+  if exists (select 1 from public.evento_feedback f where f.evento_id = p_evento and f.usuario_id = v_uid) then
+    raise exception 'Ya diste tu devolución sobre este evento';
+  end if;
   if p_asistio then
     if p_puntaje is null or p_puntaje not between 1 and 5 then raise exception 'Elegí un puntaje del 1 al 5'; end if;
     if v_coment is not null and char_length(v_coment) > 1000 then raise exception 'El comentario es demasiado largo (máximo 1000 letras)'; end if;
@@ -391,9 +394,7 @@ begin
     p_puntaje := null; v_coment := null;
   end if;
   insert into public.evento_feedback (evento_id, usuario_id, asistio, puntaje, comentario)
-  values (p_evento, v_uid, p_asistio, p_puntaje::smallint, v_coment)
-  on conflict (evento_id, usuario_id) do update
-    set asistio = excluded.asistio, puntaje = excluded.puntaje, comentario = excluded.comentario, actualizado_en = now();
+  values (p_evento, v_uid, p_asistio, p_puntaje::smallint, v_coment);
 end $$;
 
 CREATE FUNCTION public.guardar_intereses(p_niveles jsonb) RETURNS integer

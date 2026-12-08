@@ -19,6 +19,7 @@ export default function FeedbackEvento({ eventoId, onTerminar }: { eventoId: str
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [yaRespondio, setYaRespondio] = useState(false);
   const [gente, setGente] = useState<Asistente[] | null>(null);
   const [codigo, setCodigo] = useState<string | null>(null);
   const [invitados, setInvitados] = useState<string[]>([]);
@@ -28,7 +29,7 @@ export default function FeedbackEvento({ eventoId, onTerminar }: { eventoId: str
       if (e) { setError(textoError(e)); return setDatos(null); }
       const d = ((data ?? []) as Datos[])[0] ?? null;
       setDatos(d);
-      if (d && d.asistio !== null) { setAsistio(d.asistio); setPuntaje(d.puntaje); setComentario(d.comentario ?? ''); }
+      if (d && d.asistio !== null) setYaRespondio(true);
     });
   }, [eventoId]);
 
@@ -63,6 +64,17 @@ export default function FeedbackEvento({ eventoId, onTerminar }: { eventoId: str
         <Titulo>No encontramos este evento</Titulo>
         <Subtitulo>Solo pueden dar su opinión quienes se sumaron a un evento que ya terminó.</Subtitulo>
         {error ? <Aviso texto={error} /> : null}
+        <Boton texto="Ir a Wemi" onPress={onTerminar} />
+      </Pantalla>
+    );
+  }
+
+  // La devolución se da una sola vez: si vuelve a abrir el link, solo le agradecemos.
+  if (yaRespondio) {
+    return (
+      <Pantalla>
+        <Titulo>¡Gracias por tu devolución!</Titulo>
+        <Subtitulo>{`Ya nos contaste cómo te fue en ${datos.titulo}. Lo que nos dijiste ayuda a que los próximos eventos sean mejores.`}</Subtitulo>
         <Boton texto="Ir a Wemi" onPress={onTerminar} />
       </Pantalla>
     );

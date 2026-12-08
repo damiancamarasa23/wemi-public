@@ -40,9 +40,10 @@ begin
   perform pg_temp.ok((select organizador from public.evento_para_feedback(ev)) = 'Ana', 'Cris ve quién organizó');
   perform pg_temp.falla(format($q$ select public.guardar_feedback('%s', true, null, null) $q$, ev), 'puntaje');
   perform pg_temp.falla(format($q$ select public.guardar_feedback('%s', true, 6, null) $q$, ev), 'puntaje');
-  perform public.guardar_feedback(ev, true, 4, 'Muy buena');
   perform public.guardar_feedback(ev, true, 5, 'Excelente');
-  perform pg_temp.ok((select puntaje from public.evento_para_feedback(ev)) = 5, 'se puede corregir la respuesta');
+  perform pg_temp.ok((select puntaje from public.evento_para_feedback(ev)) = 5, 'queda guardada la respuesta');
+  perform pg_temp.falla(format($q$ select public.guardar_feedback('%s', true, 1, 'Otra') $q$, ev), 'Ya diste tu devolución');
+  perform pg_temp.ok((select puntaje from public.evento_para_feedback(ev)) = 5, 'el segundo intento no cambia nada');
 
   perform pg_temp.como(A);
   select * into r from public.participantes_para_feedback(ev);
@@ -64,6 +65,7 @@ begin
   perform pg_temp.ok((select count(*) from public.asistentes_para_conectar(ev)) = 0, 'con vínculo existente no se ofrece');
 
   -- "No asistí" borra puntaje y comentario
+  reset role; delete from public.evento_feedback where evento_id = ev and usuario_id = C; perform pg_temp.como(C);
   perform public.guardar_feedback(ev, false, 5, 'x');
   perform pg_temp.como(A);
   select * into r from public.participantes_para_feedback(ev);
