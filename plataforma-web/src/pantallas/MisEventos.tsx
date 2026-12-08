@@ -10,7 +10,7 @@ import EventosPasados, { FinalizadosRecientes, Pasado } from './EventosPasados';
 
 type PropsGrupo = {
   titulo: string; ayuda?: string; lista: EventoMio[]; grande: boolean; nombre?: string; trabajando: string | null; delCirculo: DelCirculo[];
-  onResponder: (ev: EventoMio, r: 'me_anoto' | 'no_me_interesa' | 'pendiente') => void;
+  onResponder: (ev: EventoMio, r: 'me_anoto' | 'no_me_interesa' | 'pendiente', participacion?: string) => void;
   onEditar: (id: string) => void; onCancelar: (ev: EventoMio, motivo: string) => Promise<boolean>;
   onFinalizar: (ev: EventoMio) => Promise<boolean>; onFeedback: (ev: EventoMio) => void;
 };
@@ -34,7 +34,7 @@ function Grupo({ titulo, ayuda, lista, grande, nombre, trabajando, delCirculo, o
         {lista.map((ev) => (
           <Tarjeta
             key={ev.id} ev={ev} nombre={nombre} ancho={grande ? '48.5%' : '100%'} ocupado={trabajando === ev.id}
-            onResponder={(r) => onResponder(ev, r)} onEditar={() => onEditar(ev.id)} onCancelar={(m) => onCancelar(ev, m)} onFinalizar={() => onFinalizar(ev)} onFeedback={() => onFeedback(ev)}
+            onResponder={(r, p) => onResponder(ev, r, p)} onEditar={() => onEditar(ev.id)} onCancelar={(m) => onCancelar(ev, m)} onFinalizar={() => onFinalizar(ev)} onFeedback={() => onFeedback(ev)}
             circulo={delCirculo.filter((c) => c.evento_id === ev.id)}
           />
         ))}
@@ -64,10 +64,10 @@ export default function MisEventos({ onIrAIntereses, aviso, nombre, destacado, o
 
   useEffect(() => { cargar(); }, [cargar]);
 
-  async function responder(ev: EventoMio, respuesta: 'me_anoto' | 'no_me_interesa' | 'pendiente') {
+  async function responder(ev: EventoMio, respuesta: 'me_anoto' | 'no_me_interesa' | 'pendiente', participacion?: string) {
     setTrabajando(ev.id);
     setError(null);
-    const { error: e } = await supabase.rpc('responder_evento', { p_evento: ev.id, p_respuesta: respuesta });
+    const { error: e } = await supabase.rpc('responder_evento', { p_evento: ev.id, p_respuesta: respuesta, p_participacion: participacion ?? null });
     setTrabajando(null);
     if (e) return setError(textoError(e));
     setDeshacer(respuesta === 'no_me_interesa' ? { id: ev.id, titulo: ev.titulo } : null);

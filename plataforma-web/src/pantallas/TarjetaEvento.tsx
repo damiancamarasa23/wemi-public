@@ -7,6 +7,7 @@ import { COSAS_A_SABER, AMBIENTE, TEXTO_AMBIENTE } from '../datos';
 import { Boton, textoError, s as estilos } from '../ui';
 import CompartirEvento from './CompartirEvento';
 import { Avatar } from '../avatar';
+import { ElegirParticipacion, MiParticipacion, OtrosQueVan, NivelParticipacion } from './Participacion';
 import { DelCirculo, EventoMio, textoFecha, textoLugares, textoAnotados } from '../eventos';
 
 /** Personas de mi círculo que van al evento: avatares superpuestos y una frase. Al pasar el mouse (o tocar) se ve el nombre completo. */
@@ -112,11 +113,12 @@ const AMBIENTE_VISIBLE = 3;
 
 export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onCancelar, onFinalizar, onFeedback, circulo }: {
   ev: EventoMio; nombre?: string; ancho: '48.5%' | '100%'; ocupado: boolean;
-  onResponder: (r: 'me_anoto' | 'no_me_interesa' | 'pendiente') => void; onEditar: () => void; onCancelar: (motivo: string) => Promise<boolean>; onFinalizar: () => Promise<boolean>; onFeedback: () => void; circulo: DelCirculo[];
+  onResponder: (r: 'me_anoto' | 'no_me_interesa' | 'pendiente', participacion?: NivelParticipacion) => void; onEditar: () => void; onCancelar: (motivo: string) => Promise<boolean>; onFinalizar: () => Promise<boolean>; onFeedback: () => void; circulo: DelCirculo[];
 }) {
   const cancelado = ev.estado === 'cancelado';
   const finalizado = !!ev.finalizado;
   const [finalizando, setFinalizando] = useState(false);
+  const [nivel, setNivel] = useState<NivelParticipacion>('circulo');
   const anotado = ev.estado === 'me_anoto';
   const [compartiendo, setCompartiendo] = useState(false);
   const [cancelando, setCancelando] = useState(false);
@@ -163,6 +165,7 @@ export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onC
             {ev.aforo !== null ? <Text style={{ fontSize: 13, fontWeight: '600', color: completo ? C.err : C.muted }}>{textoLugares(ev.aforo, ev.anotados)}</Text> : null}
           </View>
           {sociales && !ev.es_mio ? <GenteDelCirculo gente={circulo} /> : null}
+          {!cancelado && !ev.es_mio ? <OtrosQueVan eventoId={ev.id} anotados={ev.anotados} /> : null}
           {ev.es_mio && !cancelado && ev.anotados > 1 ? <QuienesVan eventoId={ev.id} anotados={ev.anotados} /> : null}
         </View>
         {ambienteTxt.length > 0 || cosas.length > 0 ? (
@@ -245,15 +248,19 @@ export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onC
         ) : cancelado ? (
           <Boton texto="Quitar de mi lista" contorno compacto cargando={ocupado} onPress={() => onResponder('no_me_interesa')} />
         ) : anotado ? (
-          <Boton texto="Ya no voy" contorno compacto cargando={ocupado} onPress={() => onResponder('pendiente')} />
+          <View style={{ gap: 10 }}>
+            <MiParticipacion visibilidad={ev.visibilidad} actual={ev.mi_participacion ?? 'circulo'} ocupado={ocupado} onGuardar={(n) => onResponder('me_anoto', n)} />
+            <Boton texto="Ya no voy" contorno compacto cargando={ocupado} onPress={() => onResponder('pendiente')} />
+          </View>
         ) : (
           <View style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}><Boton texto={completo ? 'Completo' : 'Me sumo'} compacto habilitado={!completo} cargando={ocupado} onPress={() => onResponder('me_anoto')} /></View>
+              <View style={{ flex: 1 }}><Boton texto={completo ? 'Completo' : 'Me sumo'} compacto habilitado={!completo} cargando={ocupado} onPress={() => onResponder('me_anoto', nivel)} /></View>
               <View style={{ flex: 1 }}><Boton texto="No me sumo" contorno compacto habilitado={!ocupado} onPress={() => onResponder('no_me_interesa')} /></View>
             </View>
+            <ElegirParticipacion visibilidad={ev.visibilidad} onNivel={setNivel} />
             <Text style={{ fontSize: 13, lineHeight: 19, color: C.muted }}>
-              Al sumarte, quien organiza el evento va a ver tu nombre, apellido y celular, para pedirte tu opinión por WhatsApp cuando termine. Si después contás que fuiste, las demás personas que fueron también van a ver tu nombre y celular, para invitarte a conectar.
+              Quien organiza siempre va a ver tu nombre, apellido y celular, para pedirte tu opinión por WhatsApp cuando termine. Si después contás que fuiste, las personas que puedan ver que vas también van a ver tu celular, para invitarte a conectar.
             </Text>
           </View>
         )}

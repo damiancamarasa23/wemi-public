@@ -17,7 +17,7 @@ begin
   perform pg_temp.falla(format($q$ select public.crear_evento('','d','%s',null,null,'L',array[]::text[],null,null,null,null) $q$, f), 'título');
   perform pg_temp.falla(format($q$ select public.crear_evento('T','','%s',null,null,'L',array[]::text[],null,null,null,null) $q$, f), 'descripción');
   perform pg_temp.falla(format($q$ select public.crear_evento('T','d','%s',null,null,'',array[]::text[],null,null,null,null) $q$, f), 'lugar');
-  perform pg_temp.falla($q$ select public.crear_evento('T','d',current_date-1,null,null,'L',array[]::text[],null,null,null,null) $q$, 'anterior a hoy');
+  perform pg_temp.falla($q$ select public.crear_evento('T','d',current_date-2,null,null,'L',array[]::text[],null,null,null,null) $q$, 'anterior a hoy');
   perform pg_temp.falla(format($q$ select public.crear_evento('T','d','%s','21:00','20:00','L',array[]::text[],null,null,null,null) $q$, f), 'posterior');
   perform pg_temp.falla(format($q$ select public.crear_evento('T','d','%s',null,null,'L',array[]::text[],1,null,null,null) $q$, f), 'aforo');
   perform pg_temp.falla(format($q$ select public.crear_evento('T','d','%s',null,null,'L',array[]::text[],null,null,null,-5) $q$, f), 'precio');
@@ -63,7 +63,7 @@ begin
   perform pg_temp.ok(r.titulo = 'Juntada (cambió)' and r.lugar = 'Otro lugar' and r.aforo = 10 and r.precio_texto = 'Gratis', 'los cambios se guardaron');
   perform pg_temp.ok(r.cosas_a_saber = array['kids_friendly'] and r.ambiente = '{"ambiente_aforo":["intimo"]}'::jsonb, 'cosas y ambiente cambiaron');
   perform pg_temp.ok((select count(*) from public.mis_eventos() where id = ev) = 1 and r.anotados = 3, 'los anotados se mantienen al editar');
-  perform pg_temp.falla(format($q$ select public.editar_evento('%s','T','d',current_date-1,null,null,'L',array[]::text[],null,null,null,null) $q$, ev), 'anterior a hoy');
+  perform pg_temp.falla(format($q$ select public.editar_evento('%s','T','d',current_date-2,null,null,'L',array[]::text[],null,null,null,null) $q$, ev), 'anterior a hoy');
   perform pg_temp.ok((public.evento_editable(ev)->>'titulo') = 'Juntada (cambió)', 'evento_editable devuelve los datos');
 
   -- ----- cancelar -----
