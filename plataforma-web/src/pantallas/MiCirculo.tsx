@@ -7,7 +7,7 @@ import { Icono } from '../iconos';
 import { Aviso, Boton, Cargando, textoError, useAncho } from '../ui';
 import { abrirWhatsApp, linkInvitacion } from '../compartir';
 import { DelCirculo, EventoMio } from '../eventos';
-import { Tarjeta } from './TarjetaEvento';
+import { DetalleEvento, Tarjeta, TarjetaCompleta, useDetalleEvento } from './TarjetaEvento';
 
 type Persona = { usuario_id: string; nombre: string; apellido: string; en_comun: string[] };
 
@@ -56,6 +56,7 @@ export default function MiCirculo({ nombre, version }: { nombre?: string; versio
   const [eventos, setEventos] = useState<EventoMio[]>([]);
   const [delCirculo, setDelCirculo] = useState<DelCirculo[]>([]);
   const [trabajando, setTrabajando] = useState<string | null>(null);
+  const { abiertoId, abrir, volver, raiz } = useDetalleEvento();
 
   // Eventos futuros a los que se anotó alguien de mi círculo (los que yo puedo ver y cuya participación me dejan ver).
   const cargarEventos = React.useCallback(async () => {
@@ -91,8 +92,24 @@ export default function MiCirculo({ nombre, version }: { nombre?: string; versio
     });
   }, []);
 
+  const abierto = abiertoId ? eventos.find((e) => e.id === abiertoId) : undefined;
+  if (abierto) {
+    return (
+      <View ref={raiz}>
+        <DetalleEvento onVolver={volver}>
+          {error ? <Aviso texto={error} /> : null}
+          <TarjetaCompleta
+            ev={abierto} nombre={nombre} ancho="100%" ocupado={trabajando === abierto.id}
+            onResponder={(r, p) => responder(abierto, r, p)} onEditar={() => {}} onCancelar={async () => false} onFinalizar={async () => false} onFeedback={() => {}}
+            circulo={delCirculo.filter((c) => c.evento_id === abierto.id)}
+          />
+        </DetalleEvento>
+      </View>
+    );
+  }
+
   return (
-    <View style={{ gap: 20, width: '100%', maxWidth: 820 }}>
+    <View ref={raiz} style={{ gap: 20, width: '100%', maxWidth: 820 }}>
       <View style={{ backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 22, gap: 12, shadowColor: C.sombra, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 10, elevation: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.genteSoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -138,11 +155,7 @@ export default function MiCirculo({ nombre, version }: { nombre?: string; versio
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'stretch', justifyContent: 'space-between' }}>
             {eventos.map((ev) => (
-              <Tarjeta
-                key={ev.id} ev={ev} nombre={nombre} ancho={grande ? '48.5%' : '100%'} ocupado={trabajando === ev.id}
-                onResponder={(r, p) => responder(ev, r, p)} onEditar={() => {}} onCancelar={async () => false} onFinalizar={async () => false} onFeedback={() => {}}
-                circulo={delCirculo.filter((c) => c.evento_id === ev.id)}
-              />
+              <Tarjeta key={ev.id} ev={ev} ancho={grande ? '48.5%' : '100%'} circulo={delCirculo.filter((c) => c.evento_id === ev.id)} onAbrir={() => abrir(ev.id)} />
             ))}
           </View>
         </View>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { supabase } from '../supabase';
 import { C, FUENTE } from '../theme';
@@ -111,7 +111,100 @@ export function Descartado({ titulo, onDeshacer }: { titulo: string; onDeshacer:
 const SOMBRA = { shadowColor: C.sombra, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.07, shadowRadius: 10, elevation: 2 } as const;
 const AMBIENTE_VISIBLE = 3;
 
-export function Tarjeta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onCancelar, onFinalizar, onFeedback, circulo }: {
+
+/** Dirección corta para la tarjeta resumen: la dirección si hay; si no, lugar y barrio. */
+function textoDonde(ev: EventoMio): string {
+  return ev.direccion || [ev.lugar, ev.barrio].filter(Boolean).join(' · ');
+}
+
+const MAX_COMUNES = 3;
+
+/**
+ * Tarjeta resumen: lo justo para decidir si abrir el evento (título, fecha, dirección, intereses en común e inscriptos).
+ * Al tocarla se abre el detalle con todas las acciones.
+ */
+export function Tarjeta({ ev, ancho, circulo, onAbrir }: { ev: EventoMio; ancho: '48.5%' | '100%'; circulo: DelCirculo[]; onAbrir: () => void }) {
+  const cancelado = ev.estado === 'cancelado';
+  const anotado = ev.estado === 'me_anoto';
+  const donde = textoDonde(ev);
+  const comunes = ev.intereses.slice(0, MAX_COMUNES);
+  const masComunes = ev.intereses.length - comunes.length;
+  const inscriptos = `${ev.anotados} ${ev.anotados === 1 ? 'inscripto' : 'inscriptos'}${circulo.length > 0 && !ev.es_mio ? ` (${circulo.length} de tu círculo)` : ''}`;
+  return (
+    <Pressable
+      onPress={onAbrir} accessibilityRole="button" accessibilityLabel={`${ev.titulo}. Ver el evento en detalle`}
+      style={({ pressed }) => [{ width: ancho, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 16, gap: 8, opacity: cancelado ? 0.85 : pressed ? 0.92 : 1 }, SOMBRA]}
+    >
+      {cancelado || anotado || ev.es_mio || ev.invitado ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {cancelado ? <Chip texto="Cancelado" tono="err" /> : null}
+          {anotado && !cancelado ? <Chip texto="Estás anotado/a" tono="ok" /> : null}
+          {ev.invitado && !anotado && !cancelado ? <Chip texto="Te invitaron" tono="gente" /> : null}
+          {ev.es_mio ? <Chip texto="Lo creaste vos" tono="neutro" /> : null}
+        </View>
+      ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+        <Text accessibilityRole="header" style={{ flex: 1, fontFamily: FUENTE.titulo, fontSize: 19, lineHeight: 25, fontWeight: '700', color: C.ink, textDecorationLine: cancelado ? 'line-through' : 'none' }}>{ev.titulo}</Text>
+        <View style={{ marginTop: 3, transform: [{ rotate: '180deg' }] }}><Icono nombre="volver" tam={20} color={C.muted} grosor={2} /></View>
+      </View>
+      <Dato icono="calendario" fuerte texto={textoFecha(ev.fecha_inicio, ev.fecha_fin, ev.con_hora)} />
+      {donde ? <Dato icono="lugar" texto={donde} /> : null}
+      {comunes.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          {comunes.map((i) => (
+            <View key={i} style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: C.soft }}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: C.accTxt }}>{i}</Text>
+            </View>
+          ))}
+          {masComunes > 0 ? <Text style={{ fontSize: 13, fontWeight: '700', color: C.acc }}>{`+${masComunes} más`}</Text> : null}
+        </View>
+      ) : null}
+      <Dato icono="gente" texto={inscriptos} />
+    </Pressable>
+  );
+}
+
+/** Pantalla de detalle de un evento: botón para volver y la tarjeta completa, con todas sus acciones. */
+export function DetalleEvento({ onVolver, children }: { onVolver: () => void; children: React.ReactNode }) {
+  return (
+    <View style={{ gap: 12, width: '100%', maxWidth: 820, alignSelf: 'center' }}>
+      <Pressable onPress={onVolver} accessibilityRole="button" accessibilityLabel="Volver a la lista" hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, alignSelf: 'flex-start' }}>
+        <Icono nombre="volver" tam={20} color={C.acc} grosor={2.4} />
+        <Text style={{ fontSize: 16, fontWeight: '700', color: C.acc }}>Volver</Text>
+      </Pressable>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * Estado de "qué evento tengo abierto". En la web recuerda cuánto estaba scrolleada la lista: al abrir un evento
+ * se va al principio y al volver queda donde estaba. Poner `raiz` en la vista más externa de la pantalla.
+ */
+export function useDetalleEvento() {
+  const [abiertoId, setAbiertoId] = useState<string | null>(null);
+  const raiz = useRef<any>(null); // nodo DOM en la web
+  const pos = useRef(0);
+  const desplazable = (): HTMLElement | null => {
+    if (typeof document === 'undefined') return null;
+    let n = (raiz.current as HTMLElement | null)?.parentElement ?? null;
+    while (n) {
+      const o = getComputedStyle(n).overflowY;
+      if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+      n = n.parentElement;
+    }
+    return null;
+  };
+  const abrir = (id: string) => { pos.current = desplazable()?.scrollTop ?? 0; setAbiertoId(id); };
+  const volver = () => setAbiertoId(null);
+  useEffect(() => {
+    const s = desplazable();
+    if (s) s.scrollTop = abiertoId ? 0 : pos.current;
+  }, [abiertoId]);
+  return { abiertoId, abrir, volver, raiz };
+}
+
+export function TarjetaCompleta({ ev, nombre, ancho, ocupado, onResponder, onEditar, onCancelar, onFinalizar, onFeedback, circulo }: {
   ev: EventoMio; nombre?: string; ancho: '48.5%' | '100%'; ocupado: boolean;
   onResponder: (r: 'me_anoto' | 'no_me_interesa' | 'pendiente', participacion?: NivelParticipacion) => void; onEditar: () => void; onCancelar: (motivo: string) => Promise<boolean>; onFinalizar: () => Promise<boolean>; onFeedback: () => void; circulo: DelCirculo[];
 }) {
