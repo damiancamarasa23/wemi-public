@@ -28,16 +28,16 @@ export function etiquetaNivel(n: string | null | undefined, visibilidad?: string
 /** Lista de opciones (una sola elegible). */
 export function SelectorNivel({ visibilidad, valor, onChange, conCreador = true }: { visibilidad?: string | null; valor: string; onChange: (n: NivelParticipacion) => void; conCreador?: boolean }) {
   return (
-    <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
+    <View accessibilityRole="radiogroup" style={{ gap: 2 }}>
       {nivelesPermitidos(visibilidad, conCreador).map((n) => {
         const activa = valor === n;
         return (
           <Pressable key={n} onPress={() => onChange(n)} accessibilityRole="radio" accessibilityState={{ checked: activa }}
-            style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 44 }}>
-            <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: activa ? C.acc : C.border, alignItems: 'center', justifyContent: 'center' }}>
-              {activa ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.acc }} /> : null}
+            style={{ flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: 26 }}>
+            <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: activa ? C.acc : C.border, alignItems: 'center', justifyContent: 'center' }}>
+              {activa ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.acc }} /> : null}
             </View>
-            <Text style={{ flex: 1, fontSize: 15, color: C.ink }}>{etiquetaNivel(n, visibilidad)}</Text>
+            <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: C.ink }}>{etiquetaNivel(n, visibilidad)}</Text>
           </Pressable>
         );
       })}
