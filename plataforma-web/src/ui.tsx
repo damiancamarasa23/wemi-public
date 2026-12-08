@@ -226,13 +226,14 @@ export function Selector({ etiqueta, valor, opciones, onChange, placeholder, des
   );
 }
 
-export function Casilla({ marcada, onCambio, texto }: { marcada: boolean; onCambio: (v: boolean) => void; texto: string }) {
+export function Casilla({ marcada, onCambio, texto, compacta }: { marcada: boolean; onCambio: (v: boolean) => void; texto: string; compacta?: boolean }) {
+  const lado = compacta ? 20 : 28;
   return (
-    <Pressable onPress={() => onCambio(!marcada)} accessibilityRole="checkbox" accessibilityState={{ checked: marcada }} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-      <View style={{ width: 28, height: 28, borderRadius: 7, borderWidth: 2, borderColor: marcada ? C.acc : C.border, backgroundColor: marcada ? C.acc : C.white, alignItems: 'center', justifyContent: 'center' }}>
-        {marcada ? <Icono nombre="check" color={C.white} tam={18} grosor={3} /> : null}
+    <Pressable onPress={() => onCambio(!marcada)} accessibilityRole="checkbox" accessibilityState={{ checked: marcada }} style={{ flexDirection: 'row', gap: compacta ? 8 : 12, alignItems: 'flex-start' }}>
+      <View style={{ width: lado, height: lado, borderRadius: compacta ? 5 : 7, borderWidth: 2, borderColor: marcada ? C.acc : C.border, backgroundColor: marcada ? C.acc : C.white, alignItems: 'center', justifyContent: 'center' }}>
+        {marcada ? <Icono nombre="check" color={C.white} tam={compacta ? 13 : 18} grosor={3} /> : null}
       </View>
-      <Text style={{ flex: 1, fontSize: 15, lineHeight: 21, color: C.ink }}>{texto}</Text>
+      <Text style={{ flex: 1, fontSize: compacta ? 13 : 15, lineHeight: compacta ? 18 : 21, color: C.ink }}>{texto}</Text>
     </Pressable>
   );
 }

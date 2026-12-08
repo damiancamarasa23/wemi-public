@@ -53,20 +53,20 @@ export function ElegirParticipacion({ visibilidad, onNivel }: { visibilidad?: st
   const [eligiendo, setEligiendo] = useState(false);
   useEffect(() => { onNivel(compartir ? nivel : 'creador'); }, [compartir, nivel]);
   return (
-    <View style={{ gap: 6 }}>
-      <Casilla marcada={compartir} onCambio={setCompartir} texto="Compartir mi participación con los invitados al evento" />
+    <View style={{ gap: 2 }}>
+      <Casilla marcada={compartir} onCambio={setCompartir} texto="Compartir mi participación con los invitados al evento" compacta />
       {compartir ? (
-        <View style={{ paddingLeft: 40, gap: 4 }}>
+        <View style={{ paddingLeft: 28, gap: 0, flexDirection: eligiendo ? 'column' : 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
           {eligiendo ? (
             <SelectorNivel visibilidad={visibilidad} valor={nivel} onChange={setNivel} conCreador={false} />
           ) : (
-            <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>La ve: {etiquetaNivel(nivel, visibilidad)}.</Text>
+            <Text style={{ fontSize: 12, lineHeight: 16, color: C.muted }}>La ve: {etiquetaNivel(nivel, visibilidad)}.</Text>
           )}
-          <Pressable onPress={() => setEligiendo((v) => !v)} accessibilityRole="button" style={{ minHeight: 32, justifyContent: 'center', alignSelf: 'flex-start' }}>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: C.acc, textDecorationLine: 'underline' }}>{eligiendo ? 'Listo' : 'Elegir quiénes'}</Text>
+          <Pressable onPress={() => setEligiendo((v) => !v)} accessibilityRole="button" style={{ minHeight: 24, justifyContent: 'center', alignSelf: 'flex-start' }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: C.acc, textDecorationLine: 'underline' }}>{eligiendo ? 'Listo' : 'Elegir quiénes'}</Text>
           </Pressable>
         </View>
-      ) : <Text style={{ paddingLeft: 40, fontSize: 14, color: C.muted }}>Solo quien organiza va a ver que vas.</Text>}
+      ) : <Text style={{ paddingLeft: 28, fontSize: 12, lineHeight: 16, color: C.muted }}>Solo quien organiza va a ver que vas.</Text>}
     </View>
   );
 }
