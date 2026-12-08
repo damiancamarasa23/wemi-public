@@ -1,9 +1,9 @@
 -- ============================================================
--- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 36 ya aplicados)
+-- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 37 ya aplicados)
 --
 -- SOLO PARA UN PROYECTO NUEVO Y VACÍO DE SUPABASE (por ejemplo, el de producción).
 --   * Pegarlo entero en el SQL Editor y ejecutarlo UNA vez. No es re-ejecutable.
---   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 36).
+--   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 37).
 --   * Incluye: tablas, funciones, permisos, seguridad por filas, catálogo de intereses y preguntas, y el espacio
 --     privado de fotos. No incluye eventos de prueba (08 y 10), que son opcionales.
 --   * Después: Authentication > Providers > Phone: activar, y apagar "Enable phone confirmations".
@@ -178,6 +178,21 @@ begin
      and public.puede_ver_evento(e.id, v_uid)
      and public.puede_ver_participacion(ult.evento_id, ult.usuario_id, v_uid)
    order by u.nombre, u.apellido;
+end $$;
+
+CREATE FUNCTION public.circulo_para_invitar() RETURNS TABLE(usuario_id uuid, nombre text, apellido text, celular text)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'No autenticado'; end if;
+  return query
+    select u.id, u.nombre, u.apellido, u.celular
+      from public.circulo_vinculos v
+      join public.usuarios u on u.id = case when v.usuario_a = v_uid then v.usuario_b else v.usuario_a end
+     where v.estado = 'aceptado' and v_uid in (v.usuario_a, v.usuario_b)
+     order by u.nombre, u.apellido;
 end $$;
 
 CREATE FUNCTION public.crear_evento(p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric, p_visibilidad text DEFAULT 'invitados'::text) RETURNS uuid
@@ -1546,6 +1561,7 @@ revoke all on function public.asistentes_para_conectar(p_evento uuid) from publi
 revoke all on function public.cancelar_evento(p_evento uuid, p_motivo text) from public, anon, authenticated;
 revoke all on function public.celular_registrado(p_celular text) from public, anon, authenticated;
 revoke all on function public.circulo_en_eventos() from public, anon, authenticated;
+revoke all on function public.circulo_para_invitar() from public, anon, authenticated;
 revoke all on function public.crear_evento(p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric, p_visibilidad text) from public, anon, authenticated;
 revoke all on function public.crear_usuario(p_nombre text, p_apellido text, p_celular text, p_rango_etario rango_etario, p_pais text, p_provincia text, p_localidad text, p_acepta boolean) from public, anon, authenticated;
 revoke all on function public.editar_evento(p_evento uuid, p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric, p_visibilidad text) from public, anon, authenticated;
@@ -1585,6 +1601,7 @@ grant execute on function public.asistentes_para_conectar(p_evento uuid) to auth
 grant execute on function public.cancelar_evento(p_evento uuid, p_motivo text) to authenticated;
 grant execute on function public.celular_registrado(p_celular text) to anon, authenticated;
 grant execute on function public.circulo_en_eventos() to authenticated;
+grant execute on function public.circulo_para_invitar() to authenticated;
 grant execute on function public.crear_evento(p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric, p_visibilidad text) to authenticated;
 grant execute on function public.crear_usuario(p_nombre text, p_apellido text, p_celular text, p_rango_etario rango_etario, p_pais text, p_provincia text, p_localidad text, p_acepta boolean) to authenticated;
 grant execute on function public.editar_evento(p_evento uuid, p_titulo text, p_descripcion text, p_fecha date, p_hora_inicio time without time zone, p_hora_fin time without time zone, p_lugar text, p_categorias text[], p_aforo integer, p_ambiente jsonb, p_cosas text[], p_precio numeric, p_visibilidad text) to authenticated;

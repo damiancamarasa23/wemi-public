@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { Avatar } from '../avatar';
 import { supabase } from '../supabase';
 import { C } from '../theme';
-import { Aviso, Boton } from '../ui';
-import { abrirWhatsApp, compartirNativo, copiarTexto, linkInvitacion, puedeCompartirNativo, textoInvitacionEvento } from '../compartir';
+import { Aviso, Boton, Cargando } from '../ui';
+import { abrirWhatsApp, copiarTexto, linkInvitacion, textoInvitacionEvento } from '../compartir';
+
+type Wemigo = { usuario_id: string; nombre: string; apellido: string; celular: string };
 
 export type DatosCompartir = { id: string; titulo: string; cuando?: string; lugar?: string | null };
 
@@ -12,6 +15,9 @@ export default function CompartirEvento({ evento, nombre }: { evento: DatosCompa
   const [codigo, setCodigo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
+  const [verWemigos, setVerWemigos] = useState(false);
+  const [wemigos, setWemigos] = useState<Wemigo[] | null>(null);
+  const [invitados, setInvitados] = useState<string[]>([]);
 
   useEffect(() => {
     supabase.rpc('obtener_codigo_invitacion').then(({ data, error: e }) => {
@@ -23,6 +29,24 @@ export default function CompartirEvento({ evento, nombre }: { evento: DatosCompa
   const link = codigo ? linkInvitacion(codigo, evento.id) : '';
   const texto = codigo ? textoInvitacionEvento({ nombre, titulo: evento.titulo, cuando: evento.cuando, lugar: evento.lugar, link }) : '';
 
+  // La lista del círculo se pide recién al abrir "Invitar a Wemigos".
+  function alternarWemigos() {
+    const abrir = !verWemigos;
+    setVerWemigos(abrir);
+    if (abrir && wemigos === null) {
+      supabase.rpc('circulo_para_invitar').then(({ data, error: e }) => {
+        if (e) { setError('No pudimos cargar a tus wemigos. Probá de nuevo en un momento.'); setWemigos([]); }
+        else setWemigos((data ?? []) as Wemigo[]);
+      });
+    }
+  }
+
+  function invitar(w: Wemigo) {
+    if (!codigo) return;
+    abrirWhatsApp(texto, w.celular);
+    setInvitados((x) => (x.includes(w.usuario_id) ? x : [...x, w.usuario_id]));
+  }
+
   async function copiar() {
     const ok = await copiarTexto(link);
     setCopiado(ok);
@@ -32,15 +56,28 @@ export default function CompartirEvento({ evento, nombre }: { evento: DatosCompa
 
   return (
     <View style={{ gap: 10 }}>
-      <Boton texto="Compartir por WhatsApp" habilitado={!!codigo} onPress={() => abrirWhatsApp(texto)} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <View style={{ flex: 1, minWidth: 150 }}><Boton texto={copiado ? '¡Link copiado!' : 'Copiar link'} secundario habilitado={!!codigo} onPress={copiar} /></View>
-        {puedeCompartirNativo() ? (
-          <View style={{ flex: 1, minWidth: 150 }}><Boton texto="Más opciones" secundario habilitado={!!codigo} onPress={() => compartirNativo(texto, evento.titulo)} /></View>
-        ) : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+        <View style={{ flexGrow: 1, flexBasis: 170 }}><Boton texto="Invitar a Wemigos" compacto habilitado={!!codigo} onPress={alternarWemigos} /></View>
+        <View style={{ flexGrow: 1, flexBasis: 170 }}><Boton texto="Compartir por WhatsApp" compacto contorno habilitado={!!codigo} onPress={() => abrirWhatsApp(texto)} /></View>
+        <View style={{ flexGrow: 0, flexBasis: 110 }}><Boton texto={copiado ? '¡Link copiado!' : 'Copiar link'} compacto secundario habilitado={!!codigo} onPress={copiar} /></View>
       </View>
+      {verWemigos ? (
+        wemigos === null ? <Cargando filas={2} alto={52} /> : wemigos.length === 0 ? (
+          <Aviso tipo="info" texto="Todavía no tenés wemigos en tu círculo. Compartí el link por WhatsApp y, si se registran con él, quedan en tu círculo." />
+        ) : (
+          <View style={{ gap: 8 }}>
+            {wemigos.map((w) => (
+              <View key={w.usuario_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12 }}>
+                <Avatar url={null} nombre={w.nombre} apellido={w.apellido} tam={36} />
+                <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, fontWeight: '600', color: C.ink }}>{`${w.nombre} ${w.apellido}`.trim()}</Text>
+                <View style={{ minWidth: 110 }}><Boton texto={invitados.includes(w.usuario_id) ? 'Invitado/a' : 'Invitar'} compacto contorno={invitados.includes(w.usuario_id)} onPress={() => invitar(w)} /></View>
+              </View>
+            ))}
+          </View>
+        )
+      ) : null}
       <Text style={{ fontSize: 14, lineHeight: 20, color: C.muted }}>
-        En WhatsApp elegís a quién mandarlo. Quien abre el link crea su cuenta (si no la tiene) y después decide si se anota. Si la persona se registra con tu link, también te queda la invitación a tu círculo.
+        Con "Invitar a Wemigos" se abre WhatsApp directo con cada persona; con "Compartir por WhatsApp" elegís vos a quién mandarlo. Quien abre el link crea su cuenta (si no la tiene) y después decide si se anota. Si la persona se registra con tu link, también te queda la invitación a tu círculo.
       </Text>
       {error ? <Aviso texto={error} /> : null}
     </View>
