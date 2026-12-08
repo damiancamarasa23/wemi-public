@@ -4,7 +4,17 @@ import { supabase } from '../supabase';
 import { Avatar } from '../avatar';
 import { C } from '../theme';
 import { Aviso, Boton, Cargando, Pantalla, Subtitulo, Titulo, textoError } from '../ui';
+import { Icono } from '../iconos';
 import { abrirWhatsApp, linkFeedback } from '../compartir';
+
+const ESTRELLA = '#E9A400';
+function Estrellas({ puntaje }: { puntaje: number }) {
+  return (
+    <View accessibilityLabel={`Puntaje: ${puntaje} de 5`} style={{ flexDirection: 'row', gap: 2 }}>
+      {[1, 2, 3, 4, 5].map((n) => <Icono key={n} nombre="estrella" tam={20} color={n <= puntaje ? ESTRELLA : C.border} relleno={n <= puntaje} grosor={1.8} />)}
+    </View>
+  );
+}
 
 type Participante = { usuario_id: string; nombre: string; apellido: string; celular: string; respondio: boolean; asistio: boolean | null; puntaje: number | null; comentario: string | null };
 
@@ -47,18 +57,17 @@ export default function ObtenerFeedback({ evento, onVolver }: { evento: { id: st
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <Avatar url={null} nombre={p.nombre} apellido={p.apellido} tam={44} />
                 <Text numberOfLines={1} style={{ flex: 1, fontSize: 17, fontWeight: '600', color: C.ink }}>{`${p.nombre} ${p.apellido}`.trim()}</Text>
+                {p.respondio && p.asistio && p.puntaje ? <Estrellas puntaje={p.puntaje} /> : null}
                 {!p.respondio ? (
                   <View style={{ width: 190 }}><Boton texto={pedidos.includes(p.usuario_id) ? 'Pedir de nuevo' : 'Pedir feedback'} compacto contorno={pedidos.includes(p.usuario_id)} onPress={() => pedir(p)} /></View>
                 ) : null}
               </View>
-              {p.respondio ? (
-                p.asistio ? (
-                  <View style={{ gap: 4 }}>
-                    <Text style={{ fontSize: 16, fontWeight: '700', color: C.ok }}>Puntaje: {p.puntaje} de 5</Text>
-                    {p.comentario ? <Text style={{ fontSize: 15, lineHeight: 22, color: C.ink }}>{p.comentario}</Text> : null}
-                  </View>
-                ) : <Text style={{ fontSize: 15, color: C.muted }}>Dijo que no asistió.</Text>
+              {p.respondio && p.asistio && p.comentario ? (
+                <View style={{ backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12 }}>
+                  <Text style={{ fontSize: 14, lineHeight: 20, color: C.ink }}>{p.comentario}</Text>
+                </View>
               ) : null}
+              {p.respondio && !p.asistio ? <Text style={{ fontSize: 14, color: C.muted }}>Dijo que no asistió.</Text> : null}
             </View>
           ))}
         </View>
