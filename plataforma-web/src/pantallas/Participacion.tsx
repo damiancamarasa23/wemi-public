@@ -50,23 +50,17 @@ export function ElegirParticipacion({ visibilidad, onNivel }: { visibilidad?: st
   const mayor = nivelesPermitidos(visibilidad)[0];
   const [compartir, setCompartir] = useState(true);
   const [nivel, setNivel] = useState<NivelParticipacion>(mayor);
-  const [eligiendo, setEligiendo] = useState(false);
-  useEffect(() => { onNivel(compartir ? nivel : 'creador'); }, [compartir, nivel]);
+  useEffect(() => { onNivel(nivel); }, [nivel]);
+  // Tildada: se comparte con el alcance más amplio del evento. Destildada: aparecen las opciones para restringirlo.
+  const cambiar = (v: boolean) => { setCompartir(v); setNivel(v ? mayor : 'creador'); };
   return (
     <View style={{ gap: 2 }}>
-      <Casilla marcada={compartir} onCambio={setCompartir} texto="Compartir mi participación con los invitados al evento" compacta />
-      {compartir ? (
-        <View style={{ paddingLeft: 28, gap: 0, flexDirection: eligiendo ? 'column' : 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
-          {eligiendo ? (
-            <SelectorNivel visibilidad={visibilidad} valor={nivel} onChange={setNivel} conCreador={false} />
-          ) : (
-            <Text style={{ fontSize: 12, lineHeight: 16, color: C.muted }}>La ve: {etiquetaNivel(nivel, visibilidad)}.</Text>
-          )}
-          <Pressable onPress={() => setEligiendo((v) => !v)} accessibilityRole="button" style={{ minHeight: 24, justifyContent: 'center', alignSelf: 'flex-start' }}>
-            <Text style={{ fontSize: 12, fontWeight: '700', color: C.acc, textDecorationLine: 'underline' }}>{eligiendo ? 'Listo' : 'Elegir quiénes'}</Text>
-          </Pressable>
-        </View>
-      ) : <Text style={{ paddingLeft: 28, fontSize: 12, lineHeight: 16, color: C.muted }}>Solo quien organiza va a ver que vas.</Text>}
+      <Casilla marcada={compartir} onCambio={cambiar} texto="Compartir mi participación con los invitados al evento" compacta />
+      <View style={{ paddingLeft: 28 }}>
+        {compartir
+          ? <Text style={{ fontSize: 12, lineHeight: 16, color: C.muted }}>La ve: {etiquetaNivel(mayor, visibilidad)}.</Text>
+          : <SelectorNivel visibilidad={visibilidad} valor={nivel} onChange={setNivel} />}
+      </View>
     </View>
   );
 }
