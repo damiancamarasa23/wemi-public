@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Avatar } from '../avatar';
 import { supabase } from '../supabase';
 import { C } from '../theme';
@@ -61,21 +61,28 @@ export default function CompartirEvento({ evento, nombre }: { evento: DatosCompa
         <View style={{ flexGrow: 1, flexBasis: 170 }}><Boton texto="Compartir por WhatsApp" compacto contorno habilitado={!!codigo} onPress={() => abrirWhatsApp(texto)} /></View>
         <View style={{ flexGrow: 0, flexBasis: 110 }}><Boton texto={copiado ? '¡Link copiado!' : 'Copiar link'} compacto secundario habilitado={!!codigo} onPress={copiar} /></View>
       </View>
-      {verWemigos ? (
-        wemigos === null ? <Cargando filas={2} alto={52} /> : wemigos.length === 0 ? (
-          <Aviso tipo="info" texto="Todavía no tenés wemigos en tu círculo. Compartí el link por WhatsApp y, si se registran con él, quedan en tu círculo." />
-        ) : (
-          <View style={{ gap: 8 }}>
-            {wemigos.map((w) => (
-              <View key={w.usuario_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12 }}>
-                <Avatar url={null} nombre={w.nombre} apellido={w.apellido} tam={36} />
-                <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, fontWeight: '600', color: C.ink }}>{`${w.nombre} ${w.apellido}`.trim()}</Text>
-                <View style={{ minWidth: 110 }}><Boton texto={invitados.includes(w.usuario_id) ? 'Invitado/a' : 'Invitar'} compacto contorno={invitados.includes(w.usuario_id)} onPress={() => invitar(w)} /></View>
-              </View>
-            ))}
-          </View>
-        )
-      ) : null}
+      <Modal visible={verWemigos} transparent animationType="fade" onRequestClose={() => setVerWemigos(false)}>
+        <Pressable onPress={() => setVerWemigos(false)} accessibilityLabel="Cerrar" style={{ flex: 1, backgroundColor: 'rgba(31,27,22,0.45)', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <Pressable onPress={() => {}} style={{ width: '100%', maxWidth: 480, maxHeight: '85%', backgroundColor: C.bg, borderRadius: 20, padding: 20, gap: 12 }}>
+            <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700', color: C.ink }}>Invitar a Wemigos</Text>
+            <Text style={{ fontSize: 15, lineHeight: 21, color: C.muted }}>{`Se abre WhatsApp con la invitación a "${evento.titulo}" lista para enviar.`}</Text>
+            {wemigos === null ? <Cargando filas={3} alto={52} /> : wemigos.length === 0 ? (
+              <Aviso tipo="info" texto="Todavía no tenés wemigos en tu círculo. Compartí el link por WhatsApp y, si se registran con él, quedan en tu círculo." />
+            ) : (
+              <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
+                {wemigos.map((w) => (
+                  <View key={w.usuario_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12 }}>
+                    <Avatar url={null} nombre={w.nombre} apellido={w.apellido} tam={36} />
+                    <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, fontWeight: '600', color: C.ink }}>{`${w.nombre} ${w.apellido}`.trim()}</Text>
+                    <View style={{ minWidth: 110 }}><Boton texto={invitados.includes(w.usuario_id) ? 'Invitado/a' : 'Invitar'} compacto contorno={invitados.includes(w.usuario_id)} onPress={() => invitar(w)} /></View>
+                  </View>
+                ))}
+              </ScrollView>
+            )}
+            <Boton texto="Cerrar" secundario onPress={() => setVerWemigos(false)} />
+          </Pressable>
+        </Pressable>
+      </Modal>
       {error ? <Aviso texto={error} /> : null}
     </View>
   );
