@@ -21,7 +21,10 @@ export default function ObtenerFeedback({ evento, onVolver }: { evento: { id: st
   useEffect(() => {
     cargar();
     const t = setInterval(cargar, 15000);
-    return () => clearInterval(t);
+    // Al volver a la pestaña (por ejemplo desde WhatsApp) se actualiza enseguida, para no pedirle de nuevo a quien ya contestó.
+    const alVolver = () => { if (typeof document === 'undefined' || document.visibilityState === 'visible') cargar(); };
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', alVolver);
+    return () => { clearInterval(t); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', alVolver); };
   }, [evento.id]);
 
   function pedir(p: Participante) {
