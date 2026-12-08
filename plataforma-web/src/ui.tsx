@@ -135,7 +135,7 @@ export function Boton({ texto, onPress, habilitado = true, cargando = false, sec
       accessibilityState={{ disabled: !activo, busy: cargando }}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         s.boton,
-        compacto && { minHeight: 46, borderRadius: 12 },
+        compacto && { minHeight: 46, borderRadius: 12, paddingHorizontal: 10 },
         { backgroundColor: fondo },
         contorno && { borderWidth: 1.5, borderColor: hovered ? C.border : C.line },
         !contorno && !secundario && activo && hovered ? { backgroundColor: C.accTxt } : null,
@@ -143,7 +143,7 @@ export function Boton({ texto, onPress, habilitado = true, cargando = false, sec
       ]}
     >
       {cargando ? <ActivityIndicator color={color} /> : (
-        <Text style={{ color, fontSize: compacto ? 16 : 18, fontWeight: '700', textDecorationLine: secundario && !contorno ? 'underline' : 'none' }}>{texto}</Text>
+        <Text style={{ color, textAlign: 'center', fontSize: compacto ? 16 : 18, fontWeight: '700', textDecorationLine: secundario && !contorno ? 'underline' : 'none' }}>{texto}</Text>
       )}
     </Pressable>
   );

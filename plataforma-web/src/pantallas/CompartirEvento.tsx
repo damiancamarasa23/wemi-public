@@ -56,10 +56,10 @@ export default function CompartirEvento({ evento, nombre }: { evento: DatosCompa
 
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-        <View style={{ flexGrow: 1, flexBasis: 170 }}><Boton texto="Invitar a Wemigos" compacto habilitado={!!codigo} onPress={alternarWemigos} /></View>
-        <View style={{ flexGrow: 1, flexBasis: 170 }}><Boton texto="Compartir por WhatsApp" compacto contorno habilitado={!!codigo} onPress={() => abrirWhatsApp(texto)} /></View>
-        <View style={{ flexGrow: 0, flexBasis: 110 }}><Boton texto={copiado ? '¡Link copiado!' : 'Copiar link'} compacto secundario habilitado={!!codigo} onPress={copiar} /></View>
+      <View style={{ flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexGrow: 1, flexBasis: 150 }}><Boton texto="Invitar a Wemigos" compacto habilitado={!!codigo} onPress={alternarWemigos} /></View>
+        <View style={{ flexGrow: 1, flexBasis: 150 }}><Boton texto="Invitar por WhatsApp" compacto contorno habilitado={!!codigo} onPress={() => abrirWhatsApp(texto)} /></View>
+        <View style={{ flexGrow: 0, flexShrink: 0, minWidth: 96 }}><Boton texto={copiado ? '¡Link copiado!' : 'Copiar link'} compacto secundario habilitado={!!codigo} onPress={copiar} /></View>
       </View>
       <Modal visible={verWemigos} transparent animationType="fade" onRequestClose={() => setVerWemigos(false)}>
         <Pressable onPress={() => setVerWemigos(false)} accessibilityLabel="Cerrar" style={{ flex: 1, backgroundColor: 'rgba(31,27,22,0.45)', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
