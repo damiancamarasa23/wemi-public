@@ -19,13 +19,17 @@ begin
   perform pg_temp.ok(not exists (select 1 from public.mis_eventos() where id = ev), 'finalizado ya no está en mis_eventos');
   select * into r from public.mis_eventos_pasados() where id = ev;
   perform pg_temp.ok(r.es_mio and r.finalizado and r.organizador = 'Ana' and r.finalizado_en > now() - interval '1 minute', 'Ana lo ve en pasados, con la fecha de cierre');
+  perform pg_temp.ok(r.feedback_pendientes = 1, 'a Ana le falta el feedback de Cris');
   perform pg_temp.como(C);
   select * into r from public.mis_eventos_pasados() where id = ev;
-  perform pg_temp.ok(not r.es_mio and r.finalizado and r.anotados = 2, 'Cris lo ve en pasados');
+  perform pg_temp.ok(not r.es_mio and r.finalizado and r.anotados = 2 and r.feedback_pendientes is null, 'Cris lo ve en pasados');
 
   -- con "No asistí" desaparece; con "Asistí" muestra el puntaje
   perform public.guardar_feedback(ev, true, 4, 'ok');
   perform pg_temp.ok((select mi_puntaje from public.mis_eventos_pasados() where id = ev) = 4, 'muestra mi puntaje');
+  perform pg_temp.como(A);
+  perform pg_temp.ok((select feedback_pendientes from public.mis_eventos_pasados() where id = ev) = 0, 'cuando Cris contesta, a Ana no le falta nadie');
+  perform pg_temp.como(C);
   perform pg_temp.admin(); delete from public.evento_feedback where evento_id = ev; perform pg_temp.como(C);
   perform public.guardar_feedback(ev, false, null, null);
   perform pg_temp.ok(not exists (select 1 from public.mis_eventos_pasados() where id = ev), 'No asistí lo saca');

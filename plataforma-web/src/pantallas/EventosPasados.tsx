@@ -7,7 +7,7 @@ import { textoFecha } from '../eventos';
 export type Pasado = {
   id: string; titulo: string; descripcion: string | null; fecha_inicio: string | null; fecha_fin: string | null; con_hora: boolean;
   lugar: string | null; direccion: string | null; barrio: string | null; url: string | null; organizador: string | null;
-  es_mio: boolean; cancelado: boolean; cancelado_motivo: string | null; finalizado: boolean; finalizado_en: string | null; anotados: number; mi_puntaje: number | null;
+  es_mio: boolean; cancelado: boolean; cancelado_motivo: string | null; finalizado: boolean; finalizado_en: string | null; anotados: number; mi_puntaje: number | null; feedback_pendientes: number | null;
 };
 
 function Fila({ ev, onFeedback }: { ev: Pasado; onFeedback: (e: { id: string; titulo: string }) => void }) {
@@ -44,8 +44,8 @@ function Fila({ ev, onFeedback }: { ev: Pasado; onFeedback: (e: { id: string; ti
 }
 
 const SEMANA = 7 * 24 * 3600 * 1000;
-/** Eventos que quien organiza finalizó en la última semana: se muestran arriba para que no se olvide de pedir feedback. */
-export const esReciente = (e: Pasado) => e.es_mio && e.finalizado && !!e.finalizado_en && Date.now() - new Date(e.finalizado_en).getTime() < SEMANA;
+/** Eventos que quien organiza finalizó en la última semana y a los que todavía les falta feedback: se muestran arriba para que no se olvide de pedirlo. Cuando ya contestaron todos pasan a "Eventos pasados", con "Ver feedback". */
+export const esReciente = (e: Pasado) => e.es_mio && e.finalizado && (e.feedback_pendientes ?? 0) > 0 && !!e.finalizado_en && Date.now() - new Date(e.finalizado_en).getTime() < SEMANA;
 
 export function FinalizadosRecientes({ lista, onFeedback }: { lista: Pasado[]; onFeedback: (e: { id: string; titulo: string }) => void }) {
   const recientes = lista.filter(esReciente);

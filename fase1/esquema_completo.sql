@@ -1,9 +1,9 @@
 -- ============================================================
--- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 35 ya aplicados)
+-- ESQUEMA COMPLETO DE WEMI (estado actual: scripts 01 a 36 ya aplicados)
 --
 -- SOLO PARA UN PROYECTO NUEVO Y VACÍO DE SUPABASE (por ejemplo, el de producción).
 --   * Pegarlo entero en el SQL Editor y ejecutarlo UNA vez. No es re-ejecutable.
---   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 35).
+--   * Para un proyecto que ya tiene datos NO se usa: ahí se siguen corriendo los scripts sueltos (el siguiente al 36).
 --   * Incluye: tablas, funciones, permisos, seguridad por filas, catálogo de intereses y preguntas, y el espacio
 --     privado de fotos. No incluye eventos de prueba (08 y 10), que son opcionales.
 --   * Después: Authentication > Providers > Phone: activar, y apagar "Enable phone confirmations".
@@ -645,7 +645,7 @@ begin
             b.titulo;
 end $$;
 
-CREATE FUNCTION public.mis_eventos_pasados() RETURNS TABLE(id uuid, titulo text, descripcion text, fecha_inicio timestamp without time zone, fecha_fin timestamp without time zone, con_hora boolean, lugar text, direccion text, barrio text, url text, organizador text, es_mio boolean, cancelado boolean, cancelado_motivo text, finalizado boolean, finalizado_en timestamp with time zone, anotados integer, mi_puntaje smallint)
+CREATE FUNCTION public.mis_eventos_pasados() RETURNS TABLE(id uuid, titulo text, descripcion text, fecha_inicio timestamp without time zone, fecha_fin timestamp without time zone, con_hora boolean, lugar text, direccion text, barrio text, url text, organizador text, es_mio boolean, cancelado boolean, cancelado_motivo text, finalizado boolean, finalizado_en timestamp with time zone, anotados integer, mi_puntaje smallint, feedback_pendientes integer)
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
     AS $$
@@ -662,7 +662,12 @@ begin
   select e.id, e.titulo, e.descripcion, e.fecha_inicio, e.fecha_fin, e.con_hora, e.lugar, e.direccion, e.barrio, e.url,
          o.nombre, (e.creado_por = v_uid), (e.cancelado_en is not null), e.cancelado_motivo, (e.finalizado_en is not null), e.finalizado_en,
          (select count(*)::int from public.usuarios u where public.esta_anotada(e.id, u.id)),
-         f.puntaje
+         f.puntaje,
+         case when e.creado_por = v_uid then
+           (select count(*)::int from public.usuarios u
+             where u.id <> e.creado_por and public.esta_anotada(e.id, u.id)
+               and not exists (select 1 from public.evento_feedback ff where ff.evento_id = e.id and ff.usuario_id = u.id))
+         end
     from public.eventos e
     join resp r on r.evento_id = e.id
     left join public.usuarios o on o.id = e.creado_por
