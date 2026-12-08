@@ -129,7 +129,7 @@ export function Tarjeta({ ev, ancho, circulo, onAbrir }: { ev: EventoMio; ancho:
   const donde = textoDonde(ev);
   const comunes = ev.intereses.slice(0, MAX_COMUNES);
   const masComunes = ev.intereses.length - comunes.length;
-  const inscriptos = `${ev.anotados} ${ev.anotados === 1 ? 'inscripto' : 'inscriptos'}${circulo.length > 0 && !ev.es_mio ? ` (${circulo.length} de tu círculo)` : ''}`;
+  const inscriptos = `${ev.anotados} ${ev.anotados === 1 ? 'inscripto' : 'inscriptos'}` (${circulo.length} de tu círculo)`;
   return (
     <Pressable
       onPress={onAbrir} accessibilityRole="button" accessibilityLabel={`${ev.titulo}. Ver el evento en detalle`}
