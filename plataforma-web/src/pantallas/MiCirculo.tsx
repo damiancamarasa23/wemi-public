@@ -6,6 +6,8 @@ import { C, FUENTE } from '../theme';
 import { Icono } from '../iconos';
 import { Aviso, Boton, Cargando, textoError, useAncho } from '../ui';
 import { abrirWhatsApp, linkInvitacion } from '../compartir';
+import { DelCirculo, EventoMio } from '../eventos';
+import { Tarjeta } from './TarjetaEvento';
 
 type Persona = { usuario_id: string; nombre: string; apellido: string; en_comun: string[] };
 
@@ -51,6 +53,28 @@ export default function MiCirculo({ nombre, version }: { nombre?: string; versio
   const [gente, setGente] = useState<Persona[] | null>(null);
   const [codigo, setCodigo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [eventos, setEventos] = useState<EventoMio[]>([]);
+  const [delCirculo, setDelCirculo] = useState<DelCirculo[]>([]);
+  const [trabajando, setTrabajando] = useState<string | null>(null);
+
+  // Eventos futuros a los que se anotó alguien de mi círculo (los que yo puedo ver y cuya participación me dejan ver).
+  const cargarEventos = React.useCallback(async () => {
+    const [{ data: ev }, { data: c }] = await Promise.all([supabase.rpc('mis_eventos', { p_incluir_circulo: true }), supabase.rpc('circulo_en_eventos')]);
+    const quienes = (c ?? []) as DelCirculo[];
+    const ids = new Set(quienes.map((x) => x.evento_id));
+    setDelCirculo(quienes);
+    setEventos(((ev ?? []) as EventoMio[]).filter((e) => ids.has(e.id) && !e.es_mio && !e.cancelado)
+      .sort((a, b) => (a.fecha_inicio ?? '9999').localeCompare(b.fecha_inicio ?? '9999')));
+  }, []);
+  useEffect(() => { cargarEventos(); }, [cargarEventos, version]);
+
+  async function responder(ev: EventoMio, respuesta: 'me_anoto' | 'no_me_interesa' | 'pendiente', participacion?: string) {
+    setTrabajando(ev.id); setError(null);
+    const { error: e } = await supabase.rpc('responder_evento', { p_evento: ev.id, p_respuesta: respuesta, p_participacion: participacion ?? null });
+    setTrabajando(null);
+    if (e) return setError(textoError(e));
+    await cargarEventos();
+  }
 
   useEffect(() => {
     supabase.rpc('mi_circulo_con_intereses').then(({ data, error: e }) => {
@@ -105,6 +129,24 @@ export default function MiCirculo({ nombre, version }: { nombre?: string; versio
           </View>
         </View>
       )}
+
+      {eventos.length > 0 ? (
+        <View style={{ gap: 12 }}>
+          <View style={{ gap: 2 }}>
+            <Text accessibilityRole="header" style={{ fontFamily: FUENTE.titulo, fontSize: 20, fontWeight: '700', color: C.ink }}>A dónde van tus wemigos</Text>
+            <Text style={{ fontSize: 15, color: C.muted }}>Planes próximos a los que se anotaron personas de tu círculo.</Text>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'stretch', justifyContent: 'space-between' }}>
+            {eventos.map((ev) => (
+              <Tarjeta
+                key={ev.id} ev={ev} nombre={nombre} ancho={grande ? '48.5%' : '100%'} ocupado={trabajando === ev.id}
+                onResponder={(r, p) => responder(ev, r, p)} onEditar={() => {}} onCancelar={async () => false} onFinalizar={async () => false} onFeedback={() => {}}
+                circulo={delCirculo.filter((c) => c.evento_id === ev.id)}
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
