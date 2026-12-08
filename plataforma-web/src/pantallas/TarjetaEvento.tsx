@@ -195,8 +195,28 @@ export function useDetalleEvento() {
     }
     return null;
   };
-  const abrir = (id: string) => { pos.current = desplazable()?.scrollTop ?? 0; setAbiertoId(id); };
-  const volver = () => setAbiertoId(null);
+  // En la web el detalle es una entrada más del historial del navegador: el botón "atrás" del celular vuelve a la lista
+  // en lugar de salir del sitio.
+  const hayHistorial = typeof window !== 'undefined' && !!window.history?.pushState;
+  const abrir = (id: string) => {
+    pos.current = desplazable()?.scrollTop ?? 0;
+    if (hayHistorial) window.history.pushState({ wemiDetalle: id }, '');
+    setAbiertoId(id);
+  };
+  const volver = () => {
+    if (hayHistorial && window.history.state?.wemiDetalle) window.history.back();   // popstate cierra el detalle
+    else setAbiertoId(null);
+  };
+  useEffect(() => {
+    if (!hayHistorial) return;
+    const alRetroceder = () => setAbiertoId((window.history.state?.wemiDetalle as string | undefined) ?? null);
+    window.addEventListener('popstate', alRetroceder);
+    return () => {
+      window.removeEventListener('popstate', alRetroceder);
+      // Si se sale de la pantalla con un detalle abierto (por ejemplo, otra pestaña), se descarta su entrada del historial.
+      if (window.history.state?.wemiDetalle) window.history.back();
+    };
+  }, []);
   useEffect(() => {
     const s = desplazable();
     if (s) s.scrollTop = abiertoId ? 0 : pos.current;
