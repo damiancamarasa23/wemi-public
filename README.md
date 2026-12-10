@@ -131,3 +131,7 @@ En un proyecto que ya tiene datos **no** se usa `esquema_completo.sql`: se corre
 - No subas nunca el archivo `.env`. El `.gitignore` ya lo excluye.
 - Las tablas no se acceden directamente desde la app: todo pasa por funciones con permisos acotados y seguridad por filas.
 - **Pendiente:** verificar el celular al registrarse (hoy se puede crear una cuenta con un número ajeno). Por eso esta versión es solo para pruebas con personas conocidas.
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Damián Camarasa.
