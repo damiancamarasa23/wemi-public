@@ -1,141 +1,97 @@
 # Wemi
 
-Prueba de concepto de una plataforma para **conectar y reconectar personas a través de actividades recreativas** en Buenos Aires y Barcelona. Cada persona arma su perfil de intereses y su círculo de contactos; cuando alguien de su círculo comparte un interés o va a un evento, lo ve en la app, y las invitaciones se comparten por WhatsApp.
+A proof of concept for a platform that helps people **connect and reconnect through recreational activities** in Buenos Aires and Barcelona. Each person builds an interest profile and a small circle of contacts ("wemigos"). When someone in your circle shares your interest in an activity, or is going to an event, you see it in the app, and invitations travel over WhatsApp. The activity is the means; the relationship is the goal.
 
-## Estructura
+I built it in about a week of focused work, pairing with a coding agent (Claude) from product rules to deployment. This README covers what the agent did, what I did, how it is put together, and where it falls short.
 
-| Carpeta | Qué es |
+> **A note on language:** the product targets Spanish-speaking users, so the UI copy, database identifiers and code comments are in Spanish. This README is in English for reviewers.
+
+---
+
+## What the agent did vs. what I did
+
+**What I did**
+- **Defined the problem and the product:** who it is for, why a circle-based model, why WhatsApp first, and what the proof of concept has to demonstrate.
+- **Made the product and privacy decisions.** Examples:
+  - The creator of an event chooses who can see it and join: everyone on Wemi, friends of friends, friends only, or invite only.
+  - Each attendee can then limit who sees that they are going, never wider than the event's scope.
+  - The organizer always sees who is coming.
+  - Attendees are told that their phone number becomes visible to the people who can see them.
+- **Designed the post-event flow:** the organizer closes the event, asks for feedback over WhatsApp, attendees rate once, and can then invite people they met to connect.
+- **Tested every change on my phone, in production, and sent the agent screenshots.** Most UI iterations came from that loop: compact buttons, a modal to invite friends, shared interests in the circle list, and a move from large event cards to a summary card plus a detail screen after comparing against another app's pattern.
+- **Set priorities, cut scope, and chose between the trade-offs the agent raised.**
+
+**What the agent did**
+- Wrote the implementation: schema, SQL functions, React Native screens and migration scripts.
+- Wrote the tests, including privacy and visibility cases, and kept them passing as rules changed.
+- Applied migrations to the Supabase project, regenerated the full schema and kept the documentation up to date.
+- Found and fixed problems along the way, for example a date test that failed after 21:00 Argentina time because of a UTC offset, and an access rule that had to be refactored when participation visibility was added.
+- Proposed options and trade-offs before building anything large or hard to undo.
+
+**How I kept control of quality**
+- Small, reviewable steps: one change, one migration, one commit. The commit history shows the agent as co-author.
+- Every database change runs against a local test database before it touches the real project.
+- Rules that protect people (who can see an event, who can see that you are going) are enforced in the database, so a client bug cannot bypass them.
+
+What I took from it: my time moved from writing code to defining rules, reviewing results and testing in the real environment. The agent is fast and thorough when the rules are explicit. It still needs a person to decide what the product should do, what must never happen to a user's data, and when something is good enough to ship.
+
+---
+
+## Architecture
+
+| Folder | What it is |
 | --- | --- |
-| `plataforma-web/` | La aplicación web (Expo / React Native Web, TypeScript). Se publica como sitio estático en Cloudflare. |
-| `fase1/` | La base de datos en Supabase (Postgres): scripts SQL numerados, esquema completo y pruebas automáticas. |
+| `plataforma-web/` | The web app: Expo / React Native Web, TypeScript. Built as a static site and served from Cloudflare Workers, deployed automatically from `main`. |
+| `fase1/` | The database (Supabase / Postgres): numbered SQL migration scripts, a generated full schema, and automated tests. |
 
-La web y la base se conectan solo a través de Supabase: la app llama a funciones definidas en los scripts de `fase1/`.
+- **Business rules live in the database.** The app calls SQL functions (RPC) with narrow permissions. Tables are not accessed directly from the client. A single function, `puede_ver_evento`, is the one access rule for events; participation visibility has its own equivalent.
+- **Append-only history.** Responses, interests and similar data are stored as new rows, and "latest per user" is read from the history.
+- **Migrations:** 39 numbered, idempotent scripts (`fase1/01…39`) plus `esquema_completo.sql`, generated from a database with every script applied.
+
+## Tests
+
+`fase1/pruebas/` holds 19 SQL test files (registration, events, invitations, circle, permissions, organizer, feedback, visibility, participation, and more). `correr_pruebas.sh` builds a temporary local PostgreSQL database from the full schema, mocks Supabase auth, and runs them all. It never touches a real project.
+
+```bash
+cd fase1
+./pruebas/correr_pruebas.sh                    # needs PostgreSQL 15+ installed locally
+./pruebas/correr_pruebas.sh ../40_new.sql      # test a new script before adding it to the schema
+```
+
+## Running it yourself
+
+You need Node 22.13+ and your own free Supabase project. This repo does not include credentials.
+
+1. **Database:** in Supabase's SQL Editor, run `fase1/esquema_completo.sql` once on an empty project.
+2. **Auth:** enable the Phone provider, turn **off** "Enable phone confirmations" (phone numbers are not verified in this proof of concept), and set the minimum password length to 6.
+3. **Configure the app:** in `plataforma-web/`, copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` (the public anon/publishable key; the app refuses to start with a secret key).
+4. **Run:**
+   ```bash
+   cd plataforma-web
+   npm install
+   npm run web      # http://localhost:8081
+   ```
+
+To test circles and invitations you need two users: open a second private window and create another account.
 
 ---
 
-## Correr el sitio en tu computadora, paso a paso
+## Known limitations
 
-Tiempo estimado: 20 a 30 minutos la primera vez. No cuesta nada: Supabase tiene plan gratuito y la web corre en tu propia compu.
+I would not call this production-ready. Being explicit about that is part of the point:
 
-### Qué necesitás antes de empezar
-- **Node.js 22.13 o superior** (o 24.3 o superior). Para ver tu versión, abrí una terminal y escribí `node -v`. Si no lo tenés o es más viejo, descargalo de https://nodejs.org (la versión LTS).
-- **Git**, para bajar el código (`git --version` para comprobar).
-- Un navegador. Una terminal: en Mac, la app "Terminal"; en Windows, "PowerShell".
+- **No CI.** Tests and type checks run by hand. The agent once pushed a commit with a syntax error to `main` before the type check finished, and it deployed automatically.
+- **No frontend tests, linter or formatter;** only the TypeScript compiler.
+- **One environment.** SQL is applied directly to the live project; there is no staging and no versioned migration tool (Supabase CLI).
+- **No data layer.** Screens call Supabase directly and cast the results; there are no generated types for the RPC functions.
+- **Large components and a flat folder structure.** The biggest screens do too much.
+- **`SECURITY DEFINER` almost everywhere.** It is deliberate (the functions are the access layer), but it deserves a dedicated review of access policies.
+- **Phone numbers are not verified at sign-up,** so the app is only suitable for testing with people I know.
 
-### Paso 1. Bajar el código
-Este repositorio es privado: para clonarlo tenés que tener acceso a la cuenta de GitHub que lo creó y estar logueado en tu computadora.
+## What I would do next
 
-```bash
-git clone https://github.com/damiancamarasa23/wemi.git
-cd wemi
-```
+Add CI (type check plus the SQL tests), linting and formatting; move to versioned migrations with a staging project; generate types from the database; split the largest screens; add an architecture decision log; and verify phone numbers at sign-up.
 
-### Paso 2. Configurar la web
-Pedile a quien administra el proyecto de Supabase la **URL** y la **clave pública (anon / publishable)**. Todas las personas que usan el mismo proyecto comparten los mismos datos: ven los mismos eventos y usuarios de prueba.
-
-```bash
-cd plataforma-web
-cp .env.example .env
-```
-(En Windows PowerShell: `copy .env.example .env`.)
-
-Abrí el archivo `.env` con cualquier editor de texto y reemplazá los dos valores:
-```
-EXPO_PUBLIC_SUPABASE_URL=https://abcdefgh.supabase.co
-EXPO_PUBLIC_SUPABASE_KEY=la-clave-publica-que-copiaste
-```
-El archivo `.env` no se sube a GitHub (está excluido a propósito). No lo compartas.
-
-### Paso 3. Instalar y arrancar
-```bash
-npm install
-npm run web
-```
-La primera vez `npm install` tarda unos minutos. Después se abre el navegador en **http://localhost:8081**. Si no se abre solo, entrá a esa dirección. Cuando cambies algo del `.env`, frená la app con `Ctrl + C` y volvé a correr `npm run web`.
-
-### Paso 4. Probarlo
-1. Tocá **Crear cuenta** y completá el registro. Usá un número de celular con el formato que indica el campo (por ejemplo, para Argentina: código de área y número, sin 0 ni 15). **El celular no se verifica en esta versión**: usá números de prueba y no pongas el de otra persona sin su permiso.
-2. Pasá por los pasos del perfil (motivación, intereses, ambiente, estilo social y logística).
-3. En **Crear evento** armá un evento. Los eventos que crea una persona **no se proponen por intereses**: los ven solo quien los creó y quienes entran por su link de invitación.
-4. Para probar invitaciones y círculo necesitás **dos usuarios**: abrí el sitio en otra ventana de incógnito (o en otro navegador) y creá una segunda cuenta. Con **Compartir invitación** copiás un link y lo abrís desde la segunda sesión.
-
-Los links de invitación apuntan a `localhost:8081`, que **solo funciona en tu computadora**. Para invitar desde el celular de otra persona hay que publicar el sitio (ver más abajo).
-
-### Si algo no funciona
-| Síntoma | Qué probar |
-| --- | --- |
-| La pantalla dice que falta configurar la app, o no carga datos | Revisá que el `.env` esté dentro de `plataforma-web/`, que los dos valores estén completos y sin comillas, y reiniciá `npm run web`. |
-| "Supabase pide confirmar el celular" al crear la cuenta | Apagá **Enable phone confirmations** (sección B de "Preparar el proyecto de Supabase"). |
-| Errores 404 al entrar a "Mis eventos" o a otras pantallas | El esquema no se cargó completo. Pedile a quien administra que repita la sección A en un proyecto vacío. Si ya cargaste todo, corré `notify pgrst, 'reload schema';` en el SQL Editor. |
-| La app dice que usaste la clave secreta | Cambiá `EXPO_PUBLIC_SUPABASE_KEY` por la clave **anon / publishable** (sección C de "Preparar el proyecto de Supabase"). |
-| El puerto 8081 está ocupado | Cerrá la otra copia de la app o aceptá el puerto que te ofrezca la terminal. |
-| `npm install` falla | Revisá la versión de Node (`node -v`, debe ser 22.13 o más). |
-
----
-
-## Preparar el proyecto de Supabase (solo quien administra, una sola vez)
-
-Estos pasos se hacen una vez en el proyecto de Supabase que va a usar el equipo. Quien solo quiere correr el sitio **no los necesita**.
-
-### A. Cargar la base de datos
-1. En tu proyecto de Supabase, abrí **SQL Editor** (menú de la izquierda) y creá una consulta nueva (**New query**).
-2. Abrí el archivo `fase1/esquema_completo.sql` de este repositorio, copiá **todo** su contenido y pegalo en el editor.
-3. Tocá **Run**. Tiene que terminar con el mensaje *Success*. Corrélo **una sola vez**: el archivo no está pensado para ejecutarse de nuevo en el mismo proyecto.
-
-Esto crea las tablas, las funciones, los permisos, el catálogo de intereses y el espacio privado de fotos de perfil.
-
-### B. Permitir el registro con celular
-En Supabase, entrá a **Authentication → Sign In / Providers** (el nombre puede variar un poco según la versión) y:
-1. Abrí **Phone** y activalo (**Enable Phone provider**).
-2. **Apagá** la opción **Enable phone confirmations**. En esta prueba de concepto no se verifica el celular por SMS; si queda activada, el registro falla con un mensaje que lo avisa.
-3. Revisá que **Minimum password length** (largo mínimo de contraseña) esté en **6**, que es lo que pide la app.
-4. Guardá los cambios.
-
-### C. Copiar las claves del proyecto
-En Supabase, abrí **Project Settings → API** (en algunas versiones, **API Keys**) y copiá:
-- **Project URL** (algo como `https://abcdefgh.supabase.co`).
-- La clave **pública**: se llama **anon** o **publishable**.
-
-> **Nunca uses la clave `service_role` ni la `secret`.** Esa clave da acceso total a la base. Si la ponés en el archivo de configuración, la app lo detecta y no arranca.
-
-Compartí la URL y la clave pública con quienes van a correr el sitio por un canal privado.
-
----
-
-## Publicar el sitio
-El sitio publicado vive en Cloudflare (https://wemi.piloto-vivo.workers.dev) y se actualiza solo: cada cambio que llega a la rama `main` de este repositorio dispara un build y un deploy nuevos. No hay que subir nada a mano.
-
-**Cómo está configurado (para quien administre Cloudflare)**
-1. En Cloudflare: **Workers & Pages > Create application**, conectar este repositorio de GitHub y la rama `main`.
-2. Build configuration:
-   - Root directory: `plataforma-web`
-   - Build command: `npm run build`
-   - Deploy command: `npx wrangler deploy`
-3. En **Settings > Build > Variables and secrets**, cargar como variables normales (no secretas):
-   - `EXPO_PUBLIC_SUPABASE_URL`
-   - `EXPO_PUBLIC_SUPABASE_KEY` (la clave pública `sb_publishable_…`, nunca la secret)
-   - `NODE_VERSION` = `22`
-4. El archivo `plataforma-web/wrangler.jsonc` ya indica que se publica la carpeta `dist` y que cualquier ruta devuelve la app.
-
-Las variables de Supabase se leen cuando se arma el sitio. Si se cambian, hay que hacer un nuevo deploy para que apliquen.
-
-`EXPO_PUBLIC_URL_PUBLICA` no hace falta en Cloudflare: sin ella, los links de invitación usan la dirección desde la que se abre el sitio. Solo sirve para que los links apunten al sitio publicado cuando probás en tu computadora (en el `.env` local: `EXPO_PUBLIC_URL_PUBLICA=https://wemi.piloto-vivo.workers.dev`).
-
-## Cambios en la base de datos
-En un proyecto que ya tiene datos **no** se usa `esquema_completo.sql`: se corren, en orden, los scripts numerados de `fase1/` que falten (hoy llegan hasta el `39`). El script siguiente sería el `40`. Los scripts `08` y `10` cargan eventos de prueba y son opcionales (muchas de sus fechas ya pasaron y esos eventos no se muestran).
-
-## Pruebas automáticas de la base
-`fase1/pruebas/correr_pruebas.sh` arma una base PostgreSQL local temporal y corre las pruebas de registro, eventos, invitaciones, círculo, permisos y organizador. No toca Supabase. Necesita PostgreSQL 15 o superior instalado. Se corre desde la carpeta `fase1/`.
-
-## Seguridad
-- No subas nunca el archivo `.env`. El `.gitignore` ya lo excluye.
-- Las tablas no se acceden directamente desde la app: todo pasa por funciones con permisos acotados y seguridad por filas.
-- **Pendiente:** verificar el celular al registrarse (hoy se puede crear una cuenta con un número ajeno). Por eso esta versión es solo para pruebas con personas conocidas.
-
-## Cómo se construyó
-
-Wemi se construyó junto a un agente de código (Claude). Qué hizo el agente, qué hice yo y qué limitaciones tiene: [docs/HOW_THIS_WAS_BUILT.md](docs/HOW_THIS_WAS_BUILT.md) (en inglés).
-
-## Licencia
+## License
 
 [MIT](LICENSE) © 2026 Damián Camarasa.
