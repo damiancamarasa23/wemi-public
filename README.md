@@ -132,6 +132,10 @@ En un proyecto que ya tiene datos **no** se usa `esquema_completo.sql`: se corre
 - Las tablas no se acceden directamente desde la app: todo pasa por funciones con permisos acotados y seguridad por filas.
 - **Pendiente:** verificar el celular al registrarse (hoy se puede crear una cuenta con un número ajeno). Por eso esta versión es solo para pruebas con personas conocidas.
 
+## Cómo se construyó
+
+Wemi se construyó junto a un agente de código (Claude). Qué hizo el agente, qué hice yo y qué limitaciones tiene: [docs/HOW_THIS_WAS_BUILT.md](docs/HOW_THIS_WAS_BUILT.md) (en inglés).
+
 ## Licencia
 
 [MIT](LICENSE) © 2026 Damián Camarasa.
